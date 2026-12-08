@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.0.0";
+        public const string Version = "2.1.0";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -90,6 +90,14 @@ namespace DuckLauncher2
         TextBlock sideState;
         Ellipse sideDot;
 
+        // community, in the side bar: launchers open now, and the Discord
+        readonly OnlineCounter online;
+        Border onlineRow;
+        TextBlock onlineText, onlineNote;
+        Ellipse onlineDot;
+        bool onlinePulsing;
+        static readonly System.Globalization.CultureInfo PtBr = new System.Globalization.CultureInfo("pt-BR");
+
         // Home
         Button playButton, stopButton;
         TextBlock playText, playIcon, heroSub, heroStatus, progressText, chipStateText, chipVersionText;
@@ -109,6 +117,7 @@ namespace DuckLauncher2
             larp = new LarpInstall(folder);
             if (larp.Valid && cfg.LarpFolder != larp.Folder) cfg.LarpFolder = larp.Folder;
             session = new GameSession(cfg, larp);
+            online = new OnlineCounter(cfg.Get("online_url", ""));
             LoadDocs();
 
             Title = "Duck Launcher";
@@ -131,6 +140,7 @@ namespace DuckLauncher2
             session.Lines += lines => Dispatcher.BeginInvoke((Action)(() => AppendGameLog(lines)));
             session.Ended += r => Dispatcher.BeginInvoke((Action)(() => OnSessionEnded(r)));
             Log.Written += line => Dispatcher.BeginInvoke((Action)(() => AppendLauncherLog(line)));
+            online.Changed += () => Dispatcher.BeginInvoke((Action)RefreshOnline);
 
             Loaded += (s, e) =>
             {
@@ -143,6 +153,8 @@ namespace DuckLauncher2
                 if (Array.IndexOf(args, "--play") >= 0 && !session.Active) Play();   // a shortcut straight into the game
                 CheckDriver();
                 if (cfg.Flag("check_updates", true)) CheckUpdate(false);
+                if (cfg.Flag("online_counter", true)) online.Start();
+                RefreshOnline();
                 var tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
                 tick.Tick += (s2, e2) => Poll();
                 tick.Start();
@@ -150,6 +162,7 @@ namespace DuckLauncher2
             Closing += (s, e) =>
             {
                 if (session.Active) Log.Write("launcher fechado com o jogo aberto: o jogo continua; o backup automático desta sessão não será feito");
+                online.Close();
             };
         }
 
@@ -188,7 +201,7 @@ namespace DuckLauncher2
 
             // side bar
             var side = new Border { Background = Ui.B("Side"), BorderBrush = Ui.B("Edge"), BorderThickness = new Thickness(0, 0, 1, 0) };
-            var sideGrid = Ui.Rows("auto", "*", "auto");
+            var sideGrid = Ui.Rows("auto", "*", "auto", "auto");
             side.Child = sideGrid;
             var brand = Ui.H(
                 new Border { Width = 42, Height = 42, CornerRadius = new CornerRadius(11), Background = new ImageBrush(LogoImage()) { Stretch = Stretch.UniformToFill } },
@@ -220,7 +233,23 @@ namespace DuckLauncher2
                 Margin = new Thickness(14, 0, 14, 16), Padding = new Thickness(14, 11, 14, 11), CornerRadius = new CornerRadius(12),
                 Background = Ui.B("Card"), BorderBrush = Ui.B("Edge"), BorderThickness = new Thickness(1), Child = Ui.H(sideDot, sideState),
             };
-            sideGrid.Children.Add(foot.At(2, 0));
+            sideGrid.Children.Add(foot.At(3, 0));
+
+            // community: how many launchers are open now (live), and the Discord
+            onlineDot = new Ellipse { Width = 8, Height = 8, Fill = Ui.B("Dim"), Margin = new Thickness(1, 5, 10, 0), VerticalAlignment = VerticalAlignment.Top };
+            onlineText = Ui.Text("", 13, "Text", true);
+            onlineNote = Ui.Text("", 11.5, "Dim");
+            onlineRow = new Border { Background = Brushes.Transparent, Margin = new Thickness(2, 0, 0, 12), Child = Ui.H(onlineDot, Ui.V(onlineText, onlineNote)) };
+            onlineRow.Tip("Quantas pessoas estão com o Duck Launcher aberto agora, no mundo todo, ao vivo.\n\nAnônimo: o launcher só mantém uma conexão aberta com o contador, sem mandar nada que identifique você ou o PC, e o contador não guarda nada. Dá para desligar em Avançado.");
+            var discord = Ui.DiscordButton("Entrar no Discord", (s, e) => OpenDiscord());
+            discord.Height = 38;
+            discord.Tip("Abre o convite do servidor do Duck Launcher no Discord.");
+            var community = new Border
+            {
+                Margin = new Thickness(14, 0, 14, 10), Padding = new Thickness(12), CornerRadius = new CornerRadius(12),
+                Background = Ui.B("Card"), BorderBrush = Ui.B("Edge"), BorderThickness = new Thickness(1), Child = Ui.V(onlineRow, discord),
+            };
+            sideGrid.Children.Add(community.At(2, 0));
             frame.Children.Add(side.At(0, 0));
 
             // content: caption buttons over the pages
@@ -269,6 +298,32 @@ namespace DuckLauncher2
             WindowChrome.SetIsHitTestVisibleInChrome(overlay, true);
             Grid.SetColumnSpan(overlay, 2);
             frame.Children.Add(overlay);
+        }
+
+        // The side bar's count: live, "Contando...", out of reach, or hidden when switched off.
+        void RefreshOnline()
+        {
+            if (onlineRow == null) return;
+            onlineRow.Visibility = online.Enabled ? Visibility.Visible : Visibility.Collapsed;
+            int? n = online.Count;
+            bool live = n.HasValue;
+            if (live) onlineText.Text = n.Value.ToString("N0", PtBr) + (n.Value == 1 ? " pessoa online" : " pessoas online");
+            else onlineText.Text = online.Unreachable ? "Contador fora do ar" : "Contando...";
+            onlineText.Foreground = Ui.B(live ? "Text" : "Sub");
+            onlineNote.Text = live ? "com o launcher aberto agora" : online.Unreachable ? "tentando de novo sozinho" : "quem está com o launcher aberto";
+            onlineDot.Fill = Ui.B(live ? "Good" : online.Unreachable ? "Bad" : "Dim");
+            if (live == onlinePulsing) return;
+            onlinePulsing = live;
+            if (!live) { onlineDot.BeginAnimation(UIElement.OpacityProperty, null); return; }
+            onlineDot.BeginAnimation(UIElement.OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(1, 0.3, TimeSpan.FromSeconds(1.2))
+            {
+                AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever, EasingFunction = new System.Windows.Media.Animation.SineEase(),
+            });
+        }
+
+        void OpenDiscord()
+        {
+            Files.Open(OnlineCounter.Discord);
         }
 
         void ShowPage(string key)

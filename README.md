@@ -2,7 +2,7 @@
 
 **Launcher para Windows que abre o jogo pelo [LarpCity](https://github.com/larpcity/larp), cuida dos seus saves e carrega o Duck Trainer sozinho.**
 
-Por **Slyvok & Yoshi**.
+Por **Slyvok & Yoshi**  ·  **[Discord do Duck Launcher](https://discord.gg/kBSg7JMFTP)**
 
 <p align="center">
   <img src="docs/instalador-inicio.png" alt="Instalador do Duck Launcher" width="48%">
@@ -14,7 +14,7 @@ Por **Slyvok & Yoshi**.
 
 ## Download
 
-**[Baixar o DuckLauncher-2.0.0-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
+**[Baixar o DuckLauncher-2.1.0-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
 
 Todas as versões ficam na página de [Releases](../../releases).
 
@@ -25,9 +25,10 @@ O LarpCity é o programa que roda o jogo no PC. Ele funciona por linha de comand
 - um botão **JOGAR** que abre o jogo com as opções certas;
 - as opções gráficas do Larp em português, sem editar arquivo na mão;
 - backup e restauração de saves;
-- o **Duck Trainer** (menu de trapaças do F4) carregado automaticamente.
+- o **Duck Trainer** (menu de trapaças do F4) carregado automaticamente;
+- quantas pessoas estão com o launcher aberto agora, ao vivo, e o botão para entrar no Discord.
 
-O instalador leva três coisas: o Duck Launcher 2.0, o LarpCity v1.2.4 (pacote oficial Windows / NVIDIA, sem alterações) e o Duck Trainer.
+O instalador leva três coisas: o Duck Launcher 2.1, o LarpCity v1.2.4 (pacote oficial Windows / NVIDIA, sem alterações) e o Duck Trainer.
 
 ## Requisitos
 
@@ -38,7 +39,7 @@ O instalador leva três coisas: o Duck Launcher 2.0, o LarpCity v1.2.4 (pacote o
 
 ## Como instalar
 
-1. Baixe o `DuckLauncher-2.0.0-Setup.exe` na página de [Releases](../../releases/latest) e abra.
+1. Baixe o `DuckLauncher-2.1.0-Setup.exe` na página de [Releases](../../releases/latest) e abra.
 2. Leia a tela de informações e clique em **Avançar**.
 3. Na página **Onde está o jogo**, clique em **Procurar** e escolha o `game_scarlett_master.exe` dentro da pasta do jogo. Sem esse arquivo a instalação não continua.
 4. Escolha a pasta de destino (o padrão serve) e clique em **Instalar**.
@@ -71,7 +72,7 @@ As principais opções do menu F10 do Larp, em português, e três presets:
 O launcher grava nos mesmos arquivos que o Larp usa (`settings.ini` e `menu_style.ini`). O que você muda no launcher aparece no F10 do jogo, e o contrário também.
 
 ### Avançado
-Threads de compilação, HDR, diagnóstico de GPU, variáveis de ambiente extras e a lista completa das opções do Larp, com busca.
+Threads de compilação, HDR, diagnóstico de GPU, variáveis de ambiente extras, a chave do contador de online e a lista completa das opções do Larp, com busca.
 
 ### Saves
 - **Backup manual** com um nome que você escolhe.
@@ -87,6 +88,23 @@ Liga e desliga o carregamento automático e edita as opções do trainer: idioma
 
 ### Registro
 O log do jogo ao vivo, o log do launcher e o log guardado de cada sessão, inclusive das que terminam em queda.
+
+### Barra lateral: comunidade
+Em todas as páginas, embaixo do menu:
+
+- **Pessoas online:** quantas pessoas estão com o Duck Launcher aberto agora, no mundo todo. O número muda na hora em que alguém abre ou fecha o launcher.
+- **Entrar no Discord:** abre o convite do servidor do Duck Launcher.
+
+## Privacidade do contador de online
+
+O contador é anônimo:
+
+- Com o launcher aberto, ele mantém **uma conexão** (WebSocket) com o contador e só manda a palavra `ping` a cada 45 segundos. Não manda nome, usuário, IP guardado, hardware, pastas nem código fixo.
+- O contador só **conta quantas conexões estão abertas** e devolve esse número. Não guarda nada, e o registro de requisições está desligado.
+- Como em qualquer site, o Cloudflare (onde o contador roda) vê o IP da conexão; o código do contador não lê nem guarda esse IP.
+- Para desligar: **Avançado → Comunidade → Aparecer no contador de online**. Desligado, o launcher não fala com o contador e o número some da barra lateral.
+
+O contador roda em `ducklauncher.nyzxor.cc`, e o código dele está em [`online/`](online/).
 
 ## Duck Trainer
 
@@ -123,7 +141,7 @@ DuckLauncher.exe --play          abre e já inicia o jogo
 O instalador aceita, para instalação silenciosa:
 
 ```
-DuckLauncher-2.0.0-Setup.exe /SILENT /GAME="D:\Jogo\game_scarlett_master.exe"
+DuckLauncher-2.1.0-Setup.exe /SILENT /GAME="D:\Jogo\game_scarlett_master.exe"
 ```
 
 ## Compilar
@@ -137,7 +155,10 @@ powershell -ExecutionPolicy Bypass -File launcher2\build.ps1
 # testes das partes que mexem em arquivos (opções do Larp e saves)
 powershell -ExecutionPolicy Bypass -File launcher2\tools\tests.ps1
 
-# o instalador: gera installer\output\DuckLauncher-2.0.0-Setup.exe
+# testes do lado do launcher do contador de online (contra o contador publicado)
+powershell -ExecutionPolicy Bypass -File launcher2\tools\test-online.ps1 -Url https://ducklauncher.nyzxor.cc/online
+
+# o instalador: gera installer\output\DuckLauncher-2.1.0-Setup.exe
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
@@ -146,12 +167,28 @@ Para o instalador você precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.
 | Pasta | Conteúdo |
 | --- | --- |
 | `launcher2\` | Código do launcher, tema e a tabela das opções do Larp |
+| `online\` | Contador de online (Cloudflare Worker com Durable Object, plano grátis) |
 | `installer\` | Script do Inno Setup (`DuckLauncher.iss`), arte e scripts de build e assinatura |
 | `profile\shvi\` | Duck Trainer já compilado (ScriptHook VI, o plugin e os catálogos) |
 | `launcher-src\` | Logo e ícone |
 | `licencas\` | Textos das licenças de terceiros |
 
 Não estão no repositório: o pacote do Larp (o build baixa) e a fonte Pricedown (`launcher-src\pricedown.ttf`, usada só por `installer\art.ps1` para redesenhar a arte; as imagens prontas estão em `installer\art\`).
+
+### Contador de online
+
+Precisa de [Node.js](https://nodejs.org) e de uma conta grátis no Cloudflare.
+
+```powershell
+cd online
+npm install
+npx wrangler dev                                  # contador local em http://127.0.0.1:8787/online
+powershell -ExecutionPolicy Bypass -File test.ps1 # testes contra o contador local
+npx wrangler login                                # uma vez
+npx wrangler deploy                               # publica
+```
+
+O endereço que o launcher usa fica em `OnlineCounter.DefaultUrl` (`launcher2\Online.cs`). Para testar outro contador sem recompilar, ponha `online_url=wss://.../online` no `duck-launcher2.ini`.
 
 ## Problemas comuns
 
@@ -170,6 +207,7 @@ Não estão no repositório: o pacote do Larp (o build baixa) e a fonte Pricedow
 | gta6-mod-sdk | MIT | KillianG |
 | GTA-VI-RPC | MIT | c4k3ss |
 | Fonte Pricedown | — | Typodermic Fonts |
+| Logo do Discord | marca da Discord Inc. | desenho do [Simple Icons](https://simpleicons.org) (CC0), usado só no botão que leva ao servidor |
 
 O LarpCity vai no instalador como binário oficial sem alterações (commit `00af3db58c7dd218888584cac1f94c7232286f49`); o código-fonte dele está no repositório do projeto. Os textos das licenças ficam na pasta `licencas` da instalação.
 

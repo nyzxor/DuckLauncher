@@ -1,0 +1,12 @@
+{
+  "name": "duck-launcher-online",
+  "private": true,
+  "description": "Contador anônimo de Duck Launchers abertos (Cloudflare Worker).",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

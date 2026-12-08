@@ -1,10 +1,10 @@
-DUCK LAUNCHER 2.0
+DUCK LAUNCHER 2.1
 Launcher do LarpCity v1.2.4 com o Duck Trainer.
 
 
 O QUE VAI SER INSTALADO
 
-  Duck Launcher 2.0
+  Duck Launcher 2.1
       Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
       opções do F10, guarda e restaura saves e carrega o Duck Trainer.
 
@@ -27,6 +27,17 @@ REQUISITOS
 
   Windows 10 ou 11 de 64 bits, placa NVIDIA com driver recente e bastante
   memória (o jogo usa de 27 a 48 GB somando RAM e arquivo de paginação).
+
+
+COMUNIDADE E CONTADOR DE ONLINE
+
+  Discord do Duck Launcher: https://discord.gg/kBSg7JMFTP
+
+  A barra lateral do launcher mostra quantas pessoas estão com ele aberto
+  agora. É anônimo: o launcher só mantém uma conexão com o contador e manda
+  "ping" a cada 45 segundos, sem nome, hardware ou pastas, e o contador não
+  guarda nada. Para desligar: Avançado, Comunidade, "Aparecer no contador
+  de online".
 
 
 CRÉDITOS E LICENÇAS

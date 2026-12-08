@@ -26,7 +26,7 @@ namespace DuckLauncher2
         bool loadingOptions;
 
         // Launch options (the launcher's own)
-        CheckBox swIntro, swDred, swHdr, swUpdates;
+        CheckBox swIntro, swDred, swHdr, swUpdates, swOnline;
         ComboBox cbThreads, cbWave;
         TextBox envBox;
         TextBlock envPreview;
@@ -309,6 +309,20 @@ namespace DuckLauncher2
             swUpdates = Ui.Switch(true, on => cfg.Set("check_updates", on));
             rows.Children.Add(Ui.Row("Procurar versão nova do Larp ao abrir", "Uma consulta à página de versões do projeto no GitHub.", swUpdates));
 
+            start.Children.Add(Section("Comunidade", Glyph.Heart, out rows));
+            swOnline = Ui.Switch(true, on =>
+            {
+                cfg.Set("online_counter", on);
+                if (on) online.Start(); else online.Stop();
+                RefreshOnline();
+            });
+            rows.Children.Add(Ui.Row("Aparecer no contador de online",
+                "Com o launcher aberto, ele mantém uma conexão com o contador e só manda \"ping\" a cada 45 segundos: nada que identifique você ou o PC, e o contador não guarda nada. Desligado, o launcher não fala com o contador e o número some da barra lateral.", swOnline));
+            rows.Children.Add(Ui.Line());
+            var join = Ui.DiscordButton("Entrar", (s, e) => OpenDiscord());
+            join.Padding = new Thickness(16, 0, 18, 0);
+            rows.Children.Add(Ui.Row("Discord do Duck Launcher", "Novidades, ajuda e a comunidade: " + OnlineCounter.Discord.Replace("https://", "") + ".", join));
+
             start.Children.Add(Section("Variáveis de ambiente extras", Glyph.Advanced, out rows));
             rows.Children.Add(Ui.Text("Uma por linha, no formato NOME=valor. Valem para toda abertura feita pelo launcher e têm prioridade sobre os arquivos do Larp.", 12.5, "Sub", false, true));
             envBox = new TextBox
@@ -388,6 +402,7 @@ namespace DuckLauncher2
                 swDred.IsChecked = cfg.Flag("dred", false);
                 swHdr.IsChecked = cfg.Flag("hdr", false);
                 swUpdates.IsChecked = cfg.Flag("check_updates", true);
+                swOnline.IsChecked = cfg.Flag("online_counter", true);
                 Ui.Select(cbThreads, cfg.Get("threads", "auto"));
                 Ui.Select(cbWave, cfg.Get("wave", "auto"));
                 envBox.Text = cfg.ExtraEnv.Replace("\r\n", "\n").Replace("\n", "\r\n");
