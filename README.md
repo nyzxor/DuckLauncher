@@ -5,6 +5,10 @@
 Por **Slyvok & Yoshi**  ·  **[Discord do Duck Launcher](https://discord.gg/kBSg7JMFTP)**
 
 <p align="center">
+  <a href="https://discord.gg/kBSg7JMFTP"><img src="https://img.shields.io/badge/Discord-Entrar%20no%20servidor-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Entrar no Discord do Duck Launcher"></a>
+</p>
+
+<p align="center">
   <img src="docs/instalador-inicio.png" alt="Instalador do Duck Launcher" width="48%">
   <img src="docs/instalador-jogo.png" alt="Página de seleção do jogo" width="48%">
 </p>
@@ -17,6 +21,10 @@ Por **Slyvok & Yoshi**  ·  **[Discord do Duck Launcher](https://discord.gg/kBSg
 **[Baixar o DuckLauncher-2.1.1-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
 
 Todas as versões ficam na página de [Releases](../../releases).
+
+## Comunidade
+
+Novidades, ajuda e sugestões ficam no **[Discord do Duck Launcher](https://discord.gg/kBSg7JMFTP)**. No launcher, o botão **Entrar no Discord** fica na barra lateral, embaixo do número de pessoas online.
 
 ## O que é
 
