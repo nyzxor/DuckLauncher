@@ -149,7 +149,10 @@ Para o instalador você precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.
 | --- | --- |
 | `launcher2\` | Código do launcher, tema e a tabela das opções do Larp |
 | `installer\` | Script do Inno Setup (`DuckLauncher.iss`), arte e scripts de build e assinatura |
-| `profile\shvi\` | Arquivos do Duck Trainer |
+| `launcher-src\` | Logo e ícone |
+| `licencas\` | Textos das licenças de terceiros |
+
+Não estão no repositório: os binários do Duck Trainer (`profile\shvi\`), o pacote do Larp e a fonte Pricedown (`launcher-src\pricedown.ttf`, usada só por `installer\art.ps1` para redesenhar a arte; as imagens prontas estão em `installer\art\`).
 
 ## Problemas comuns
 

@@ -1,0 +1,13 @@
+# builds and packages
+*.exe
+installer/vendor/
+installer/stage/
+installer/output/
+# the launcher's own data
+duck-launcher*.ini
+duck-setup.ini
+*.log
+save-backups/
+# not redistributed here
+profile/
+launcher-src/pricedown.ttf

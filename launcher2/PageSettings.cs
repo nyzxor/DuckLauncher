@@ -1,0 +1,409 @@
+﻿// Duck Launcher 2.0: the Graphics and Advanced pages. Every option here is a line of Larp's own files
+// (data\<title>\settings.ini and menu_style.ini, the ones the F10 menu writes), so both stay in step.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace DuckLauncher2
+{
+    sealed partial class MainWindow
+    {
+        sealed class OptionBox
+        {
+            public Opt Opt;
+            public ComboBox Box;
+        }
+        readonly List<OptionBox> optionBoxes = new List<OptionBox>();
+        readonly List<FrameworkElement> optionPanels = new List<FrameworkElement>();
+        readonly List<Border> runningBanners = new List<Border>();
+        readonly List<FrameworkElement> allRows = new List<FrameworkElement>();
+        bool loadingOptions;
+
+        // Launch options (the launcher's own)
+        CheckBox swIntro, swDred, swHdr, swUpdates;
+        ComboBox cbThreads, cbWave;
+        TextBox envBox;
+        TextBlock envPreview;
+
+        static readonly Dictionary<string, string> Words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "off", "Desligado" }, { "on", "Ligado" }, { "windowed", "Janela" }, { "borderless", "Tela cheia sem bordas" },
+            { "series-x", "Xbox Series X" }, { "series-s", "Xbox Series S" }, { "dlss", "NVIDIA DLSS" }, { "fsr", "AMD FSR" },
+            { "dittosr", "DittoSR" }, { "ditto", "DittoSR" }, { "mvfg", "MVFG (qualquer placa)" }, { "native", "Nativo" },
+            { "ultra quality", "Ultra qualidade" }, { "quality", "Qualidade" }, { "balanced", "Equilibrado" }, { "performance", "Desempenho" },
+            { "ultra performance", "Ultra desempenho" }, { "full", "Completo" }, { "1 level down", "1 nível abaixo" },
+            { "2 levels down", "2 níveis abaixo" }, { "boost", "Ligado + Boost" }, { "low", "Baixo" }, { "medium", "Médio" },
+            { "high", "Alto" }, { "ultra", "Ultra" }, { "auto", "Automático" }, { "mini", "Pequeno" }, { "centered", "Centralizado" },
+            { "screen edges", "Bordas da tela" }, { "mnk", "Mouse e teclado" }, { "pad", "Controle" }, { "keys", "Teclas" },
+            { "strong", "Forte" }, { "weak", "Fraco" }, { "dynamic", "Dinâmico" }, { "ngx", "Larp (NGX)" },
+        };
+
+        static string Display(Opt o, string v)
+        {
+            double n;
+            bool number = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out n);
+            if (o.Key == "frame_rate" || o.Key == "desired_fps") return v + " fps";
+            if (o.Key == "stream_budget" || o.Key == "card_budget") return v + " MB";
+            if (o.Key == "panel_scale" || o.Key == "panel_opacity") return v + "%";
+            if (o.Key == "haptics_gain") return "+" + v + " dB";
+            if (o.Key == "perf_overlay" || o.Key == "panel_shown") return v == "0" ? "Desligado" : v == "1" ? "Médio" : "Pequeno";
+            if ((v == "0" || v == "1") && o.Values.Contains("0") && o.Values.Contains("1") && o.Values.Length <= 3) return v == "1" ? "Ligado" : "Desligado";
+            string word;
+            if (!number && Words.TryGetValue(v, out word)) return word;
+            return v;
+        }
+
+        IniDoc DocOf(Opt o) { return o.Store == "settings" ? settingsDoc : menuDoc; }
+
+        // "" for an option left at its default.
+        string ReadOpt(Opt o)
+        {
+            string v = DocOf(o).Get(o.Key);
+            if (v == null || v.Length == 0) return "";
+            if (o.Store == "settings" && v.Equals("default", StringComparison.OrdinalIgnoreCase)) return "";
+            return v;
+        }
+
+        void StoreOpt(Opt o, string v)
+        {
+            var doc = DocOf(o);
+            if (v.Length == 0)
+            {
+                if (o.Store != "settings") doc.Remove(o.Key);
+                else if (doc.Get(o.Key) != null) doc.Set(o.Key, "default", o.Page);
+            }
+            else doc.Set(o.Key, v, o.Store == "settings" ? o.Page : null);
+        }
+
+        void WriteOpts(IEnumerable<KeyValuePair<Opt, string>> changes, string said)
+        {
+            if (session.Active) { Toast("Com o jogo aberto, mude pelo F10: o launcher acompanha.", true); RefreshOptions(); return; }
+            try
+            {
+                if (settingsDoc.ChangedOnDisk()) settingsDoc.Reload();
+                if (menuDoc.ChangedOnDisk()) menuDoc.Reload();
+                foreach (var c in changes) StoreOpt(c.Key, c.Value);
+                settingsDoc.Save();
+                menuDoc.Save();
+                Toast(said);
+            }
+            catch (Exception ex) { Toast("Não consegui salvar: " + ex.Message, true); Log.Write("opções: " + ex); }
+            RefreshOptions();
+            RefreshState();
+        }
+
+        ComboBox OptionCombo(Opt o, double width)
+        {
+            var c = Ui.Combo(width);
+            string first = o.Values.FirstOrDefault(v => v.Length > 0) ?? "";
+            c.Items.Add(Ui.Item(o.Store == "settings" || o.Values[0].Length == 0 ? "Padrão" : "Padrão (" + Display(o, first) + ")", ""));
+            foreach (var v in o.Values.Where(v => v.Length > 0)) c.Items.Add(Ui.Item(Display(o, v), v));
+            c.SelectionChanged += (s, e) =>
+            {
+                if (loadingOptions) return;
+                string v = Ui.Tag(c);
+                WriteOpts(new[] { new KeyValuePair<Opt, string>(o, v) }, (o.Store == "settings" ? "settings.ini" : "menu_style.ini") + ": " + o.Key + " = " + (v.Length > 0 ? v : "padrão"));
+            };
+            optionBoxes.Add(new OptionBox { Opt = o, Box = c });
+            return c;
+        }
+
+        void RefreshOptions()
+        {
+            loadingOptions = true;
+            try
+            {
+                foreach (var ob in optionBoxes)
+                {
+                    string v = ReadOpt(ob.Opt);
+                    bool known = v.Length == 0 || ob.Box.Items.Cast<ComboBoxItem>().Any(i => string.Equals(i.Tag as string, v, StringComparison.OrdinalIgnoreCase));
+                    if (!known) ob.Box.Items.Add(Ui.Item(v, v));   // a value written by hand
+                    Ui.Select(ob.Box, v);
+                }
+            }
+            finally { loadingOptions = false; }
+        }
+
+        void ReloadOptionsFromDisk()
+        {
+            settingsDoc.Reload();
+            menuDoc.Reload();
+            RefreshOptions();
+            RefreshState();
+        }
+
+        void SetOptionsEnabled(bool on)
+        {
+            foreach (var p in optionPanels) p.IsEnabled = on;
+            foreach (var b in runningBanners) b.Visibility = on ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        Border RunningBanner()
+        {
+            var b = new Border
+            {
+                Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x24, 0x18)), BorderBrush = Ui.B("Warn"), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 11, 16, 11), Margin = new Thickness(0, 0, 0, 14), Visibility = Visibility.Collapsed,
+                Child = Ui.H(Ui.Icon(Glyph.Info, 15, "Warn"), Ui.Text("O jogo está aberto: mude estas opções pelo F10 dentro do jogo. O launcher mostra aqui o que o F10 gravar.", 13, "Text", false, true).M(10, 0, 0, 0)),
+            };
+            runningBanners.Add(b);
+            return b;
+        }
+
+        StackPanel Header(string title, string sub)
+        {
+            var h = Ui.V(Ui.Title(title, 28), Ui.Text(sub, 13.5, "Sub", false, true).M(0, 4, 0, 0));
+            h.Margin = new Thickness(0, 0, 0, 20);
+            return h;
+        }
+
+        Border Section(string caption, string glyph, out StackPanel rows)
+        {
+            rows = new StackPanel();
+            var body = Ui.V(Ui.H(Ui.Icon(glyph, 15, "Pink"), Ui.Caps(caption).M(9, 1, 0, 0)).M(0, 0, 0, 8), rows);
+            var card = Ui.Card(body, 20);
+            card.Margin = new Thickness(0, 0, 0, 14);
+            return card;
+        }
+
+        void AddOption(StackPanel rows, string store, string key, string label, string hint)
+        {
+            var o = Schema.Find(store, key);
+            if (o == null) return;
+            if (rows.Children.Count > 0) rows.Children.Add(new Border { Height = 1, Background = Ui.B("Edge"), Opacity = 0.55, Margin = new Thickness(0, 4, 0, 4) });
+            rows.Children.Add(Ui.Row(label, hint, OptionCombo(o, 230)));
+        }
+
+        // ---------------------------------------------------------------- Graphics
+
+        FrameworkElement BuildGraphics()
+        {
+            StackPanel col;
+            var page = Ui.Page(out col);
+            col.Children.Add(Header("Gráficos", "As mesmas opções do menu F10 do Larp, gravadas nos arquivos dele. O que você muda aqui vale na próxima abertura; o que muda no F10 aparece aqui."));
+            col.Children.Add(RunningBanner());
+
+            var panel = new StackPanel();
+            optionPanels.Add(panel);
+            col.Children.Add(panel);
+
+            // presets
+            var presets = Ui.Columns("*", "*", "*");
+            presets.Margin = new Thickness(-6, 0, -6, 14);
+            presets.Children.Add(Preset("Estável", "30 fps, sem geração de quadros", Glyph.Shield, new[] { "settings/frame_rate=30", "settings/frame_generation=off" }).At(0, 0));
+            presets.Children.Add(Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, new[] { "settings/frame_rate=30", "settings/upscaler=dlss", "settings/frame_generation=2x", "settings/frame_generator=dlss" }).At(0, 1));
+            presets.Children.Add(Preset("Padrão do Larp", "Devolve as opções desta página ao padrão", Glyph.Restore, null).At(0, 2));
+            panel.Children.Add(presets);
+
+            StackPanel rows;
+            panel.Children.Add(Section("Imagem", Glyph.Tune, out rows));
+            AddOption(rows, "settings", "resolution", "Resolução", "Tamanho em que o jogo renderiza a saída. Vale no próximo início.");
+            AddOption(rows, "menu", "display_mode", "Modo de tela", "Alt+Enter troca dentro do jogo.");
+            AddOption(rows, "settings", "frame_rate", "Limite de quadros", "Quadros por segundo que o jogo busca. O padrão do jogo é 30.");
+            AddOption(rows, "settings", "upscaler", "Upscaler", "Quem amplia a imagem. Desligado usa o do próprio jogo (2/3 da saída).");
+            AddOption(rows, "settings", "upscaler_mode", "Qualidade do upscaler", "Tamanho interno da imagem: de Nativo (1,0) a Ultra desempenho (0,33).");
+            AddOption(rows, "settings", "upscaler_sharpening", "Nitidez", "Nitidez aplicada depois do upscaler.");
+            AddOption(rows, "settings", "exposure", "Exposição (EV)", "Clareia ou escurece a imagem final.");
+
+            panel.Children.Add(Section("Fluidez", Glyph.Bolt, out rows));
+            AddOption(rows, "settings", "frame_generation", "Geração de quadros", "Quadros gerados entre os do jogo. Precisa de DLSS, FSR ou DittoSR como upscaler.");
+            AddOption(rows, "settings", "frame_generator", "Gerador", "Quem gera os quadros extras.");
+            AddOption(rows, "settings", "reflex", "NVIDIA Reflex", "Reduz o atraso entre o controle e a tela. Placas NVIDIA.");
+
+            panel.Children.Add(Section("Memória", Glyph.Chip, out rows));
+            AddOption(rows, "menu", "console", "Console emulado", "Series S reserva menos memória e pede menos textura. Vale no próximo início.");
+            AddOption(rows, "menu", "stream_budget", "Orçamento de streaming", "Memória que o jogo usa para texturas e geometria. O padrão é 6236 MB no Series X.");
+            AddOption(rows, "menu", "card_budget", "Orçamento da placa", "Teto de VRAM que o Larp considera, para placas divididas com outros programas.");
+            AddOption(rows, "settings", "texture_detail", "Detalhe das texturas", "Níveis abaixo economizam VRAM em placas que enchem (linha VRAM do painel F9).");
+
+            panel.Children.Add(Section("Câmera e painel", Glyph.Pad, out rows));
+            AddOption(rows, "settings", "motion_blur", "Desfoque de movimento", "O desfoque do próprio jogo.");
+            AddOption(rows, "settings", "first_person", "Primeira pessoa", "Visão pelos olhos do personagem. F7 troca dentro do jogo.");
+            AddOption(rows, "menu", "perf_overlay", "Painel de desempenho ao abrir", "O painel do F9 já visível desde o início.");
+            AddOption(rows, "menu", "prompts", "Ícones dos botões", "Estilo dos botões mostrados no jogo.");
+            return page;
+        }
+
+        static readonly string[] CuratedKeys =
+        {
+            "settings/resolution", "menu/display_mode", "settings/frame_rate", "settings/upscaler", "settings/upscaler_mode", "settings/upscaler_sharpening",
+            "settings/exposure", "settings/frame_generation", "settings/frame_generator", "settings/reflex", "menu/stream_budget", "menu/card_budget",
+            "settings/texture_detail", "settings/motion_blur", "settings/first_person", "menu/perf_overlay", "menu/prompts",
+        };
+
+        // `sets` null: every option of the Graphics page back to default (the console is left as it is).
+        Border Preset(string name, string what, string glyph, string[] sets)
+        {
+            var body = Ui.Columns("auto", "*");
+            var icon = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Background = Ui.B("Field"), Child = Ui.Icon(glyph, 17, "Orange") };
+            ((TextBlock)icon.Child).HorizontalAlignment = HorizontalAlignment.Center;
+            body.Children.Add(icon.At(0, 0));
+            body.Children.Add(Ui.V(Ui.Text(name, 14.5, "Text", true), Ui.Text(what, 12, "Sub", false, true).M(0, 2, 0, 0)).M(13, 0, 0, 0).At(0, 1));
+            var card = Ui.Card(body, 15);
+            card.Margin = new Thickness(6, 0, 6, 0);
+            card.Cursor = System.Windows.Input.Cursors.Hand;
+            card.MouseEnter += (s, e) => card.BorderBrush = Ui.B("Pink");
+            card.MouseLeave += (s, e) => card.BorderBrush = Ui.B("Edge");
+            card.MouseLeftButtonUp += (s, e) =>
+            {
+                var changes = new List<KeyValuePair<Opt, string>>();
+                foreach (var entry in sets ?? CuratedKeys.Select(k => k + "=").ToArray())
+                {
+                    int eq = entry.IndexOf('='), slash = entry.IndexOf('/');
+                    var o = Schema.Find(entry.Substring(0, slash), entry.Substring(slash + 1, eq - slash - 1));
+                    if (o != null) changes.Add(new KeyValuePair<Opt, string>(o, entry.Substring(eq + 1)));
+                }
+                WriteOpts(changes, "Preset " + name + " aplicado.");
+            };
+            return card;
+        }
+
+        // ---------------------------------------------------------------- Advanced
+
+        FrameworkElement BuildAdvanced()
+        {
+            StackPanel col;
+            var page = Ui.Page(out col);
+            col.Children.Add(Header("Avançado", "Como o launcher inicia o larp.exe e todas as opções que o Larp guarda nos arquivos dele."));
+
+            var tabStart = new RadioButton { Style = Ui.Sty("Tab"), Content = "Inicialização", GroupName = "adv", IsChecked = true };
+            var tabAll = new RadioButton { Style = Ui.Sty("Tab"), Content = "Todas as opções do Larp", GroupName = "adv" };
+            col.Children.Add(Ui.H(tabStart, tabAll).M(0, 0, 0, 16));
+            var start = new StackPanel();
+            var all = new StackPanel { Visibility = Visibility.Collapsed };
+            col.Children.Add(start);
+            col.Children.Add(all);
+            tabStart.Checked += (s, e) => { start.Visibility = Visibility.Visible; all.Visibility = Visibility.Collapsed; };
+            tabAll.Checked += (s, e) => { start.Visibility = Visibility.Collapsed; all.Visibility = Visibility.Visible; };
+
+            // --- how larp.exe is started
+            StackPanel rows;
+            start.Children.Add(Section("Abertura", Glyph.Play, out rows));
+            swIntro = Ui.Switch(false, on => { cfg.Set("intro", on); RefreshEnvPreview(); });
+            rows.Children.Add(Ui.Row("Vídeo de introdução", "Desligado, o jogo vai direto ao menu (-skipToIIS).", swIntro));
+            rows.Children.Add(Ui.Line());
+            cbThreads = Ui.Combo(230);
+            foreach (var t in new[] { "auto|Automático (recomendado)", "low|Baixo (1/4 dos núcleos)", "medium|Médio (metade)", "high|Alto (3/4)", "max|Máximo", "4|4 threads", "6|6 threads", "8|8 threads", "12|12 threads", "16|16 threads" })
+                cbThreads.Items.Add(Ui.Item(t.Split('|')[1], t.Split('|')[0]));
+            cbThreads.SelectionChanged += (s, e) => { if (!loadingOptions) { cfg.Set("threads", Ui.Tag(cbThreads)); RefreshEnvPreview(); } };
+            rows.Children.Add(Ui.Row("Threads de compilação", "Quantas threads compilam shaders e pipelines (LARP_PRELOAD_THREADS). Automático segue os núcleos e a memória do PC.", cbThreads));
+            rows.Children.Add(Ui.Line());
+            cbWave = Ui.Combo(230);
+            foreach (var t in new[] { "auto|Automático (recomendado)", "32|32", "64|64" }) cbWave.Items.Add(Ui.Item(t.Split('|')[1], t.Split('|')[0]));
+            cbWave.SelectionChanged += (s, e) => { if (!loadingOptions) { cfg.Set("wave", Ui.Tag(cbWave)); RefreshEnvPreview(); } };
+            rows.Children.Add(Ui.Row("Largura de onda dos shaders", "LARP_HOST_MAX_WAVE. Mudar refaz o cache de shaders inteiro na próxima abertura.", cbWave));
+
+            start.Children.Add(Section("Tela e diagnóstico", Glyph.Shield, out rows));
+            swHdr = Ui.Switch(false, on => { cfg.Set("hdr", on); RefreshEnvPreview(); });
+            rows.Children.Add(Ui.Row("HDR10", "Saída HDR quando o HDR do Windows está ligado (LARP_HDR=1).", swHdr));
+            rows.Children.Add(Ui.Line());
+            swDred = Ui.Switch(false, on => { cfg.Set("dred", on); RefreshEnvPreview(); });
+            rows.Children.Add(Ui.Row("Diagnóstico de queda da GPU", "LARP_D3D12_DRED=1: numa queda 0x887A0005, o log passa a dizer em que comando a placa parou. Custa um pouco de CPU; use só para investigar.", swDred));
+            rows.Children.Add(Ui.Line());
+            swUpdates = Ui.Switch(true, on => cfg.Set("check_updates", on));
+            rows.Children.Add(Ui.Row("Procurar versão nova do Larp ao abrir", "Uma consulta à página de versões do projeto no GitHub.", swUpdates));
+
+            start.Children.Add(Section("Variáveis de ambiente extras", Glyph.Advanced, out rows));
+            rows.Children.Add(Ui.Text("Uma por linha, no formato NOME=valor. Valem para toda abertura feita pelo launcher e têm prioridade sobre os arquivos do Larp.", 12.5, "Sub", false, true));
+            envBox = new TextBox
+            {
+                AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, Height = 110, FontFamily = Ui.Font("Mono"), FontSize = 12.5,
+                VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(10, 8, 10, 8), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            };
+            rows.Children.Add(envBox.M(0, 10, 0, 0));
+            rows.Children.Add(Ui.H(
+                Ui.Btn("Salvar variáveis", Glyph.Check, "Btn", (s, e) => { cfg.ExtraEnv = envBox.Text; RefreshEnvPreview(); Toast("Variáveis salvas. Valem na próxima abertura."); }),
+                Ui.Btn("Lista de variáveis do Larp", Glyph.Open, "BtnGhost", (s, e) => Files.Open("https://github.com/larpcity/larp/blob/main/docs/environment-variables.md")).M(8, 0, 0, 0)).M(0, 10, 0, 0));
+
+            start.Children.Add(Section("O que o launcher executa", Glyph.Log, out rows));
+            envPreview = new TextBlock { FontFamily = Ui.Font("Mono"), FontSize = 12, Foreground = Ui.B("Sub"), TextWrapping = TextWrapping.Wrap };
+            rows.Children.Add(envPreview);
+
+            // --- every option of Larp's files
+            all.Children.Add(RunningBanner());
+            var search = new TextBox { Width = 340, HorizontalAlignment = HorizontalAlignment.Left };
+            var hint = Ui.Text("Buscar opção (ex.: shadow, hud, haptics)...", 13, "Dim");
+            hint.IsHitTestVisible = false;
+            hint.Margin = new Thickness(13, 0, 0, 0);
+            var searchGrid = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
+            searchGrid.Children.Add(search);
+            searchGrid.Children.Add(hint);
+            all.Children.Add(searchGrid.M(0, 0, 0, 14));
+            var list = new StackPanel();
+            optionPanels.Add(list);
+            all.Children.Add(list);
+
+            var groups = new[]
+            {
+                new { Name = "Imagem e camada  ·  settings.ini [picture]", Glyph = Glyph.Tune, Opts = Schema.All.Where(o => o.Store == "settings" && o.Page == "picture") },
+                new { Name = "Inicialização, controle e painel  ·  menu_style.ini", Glyph = Glyph.Pad, Opts = Schema.All.Where(o => o.Store == "menu" && o.Key != "graphics_preset" && o.Key != "panel_shown") },
+                new { Name = "Opções do jogo sem efeito confirmado  ·  settings.ini [untested]", Glyph = Glyph.Warning, Opts = Schema.All.Where(o => o.Store == "settings" && o.Page == "untested") },
+            };
+            var sections = new List<Border>();
+            foreach (var g in groups)
+            {
+                var card = Section(g.Name, g.Glyph, out rows);
+                sections.Add(card);
+                list.Children.Add(card);
+                foreach (var o in g.Opts)
+                {
+                    string label = o.Store == "settings" ? o.Label : char.ToUpper(o.Key[0]) + o.Key.Substring(1).Replace('_', ' ');
+                    var parts = new List<string>();
+                    if (o.About.Length > 0) parts.Add(o.About);
+                    parts.Add(o.When == "now" ? "Efeito imediato no jogo." : o.When == "reset" ? "O jogo refaz os recursos de imagem ao mudar." : "Vale no próximo início.");
+                    if (o.Env.Length > 0) parts.Add((o.Env.StartsWith("--") ? "Opção " : "Variável ") + o.Env + " tem prioridade.");
+                    var row = Ui.Row(label + "   ·   " + o.Key, string.Join(" ", parts), OptionCombo(o, 220));
+                    row.Tag = (label + " " + o.Key + " " + o.About + " " + o.Env).ToLowerInvariant();
+                    row.Margin = new Thickness(0, 8, 0, 8);
+                    rows.Children.Add(row);
+                    allRows.Add(row);
+                }
+            }
+            search.TextChanged += (s, e) =>
+            {
+                string q = search.Text.Trim().ToLowerInvariant();
+                hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var row in allRows) row.Visibility = q.Length == 0 || ((string)row.Tag).Contains(q) ? Visibility.Visible : Visibility.Collapsed;
+                foreach (var card in sections)
+                {
+                    var inner = (StackPanel)((StackPanel)card.Child).Children[1];
+                    card.Visibility = inner.Children.Cast<FrameworkElement>().Any(r => r.Visibility == Visibility.Visible) ? Visibility.Visible : Visibility.Collapsed;
+                }
+            };
+            return page;
+        }
+
+        void RefreshLaunchOptions()
+        {
+            loadingOptions = true;
+            try
+            {
+                swIntro.IsChecked = cfg.Flag("intro", false);
+                swDred.IsChecked = cfg.Flag("dred", false);
+                swHdr.IsChecked = cfg.Flag("hdr", false);
+                swUpdates.IsChecked = cfg.Flag("check_updates", true);
+                Ui.Select(cbThreads, cfg.Get("threads", "auto"));
+                Ui.Select(cbWave, cfg.Get("wave", "auto"));
+                envBox.Text = cfg.ExtraEnv.Replace("\r\n", "\n").Replace("\n", "\r\n");
+            }
+            finally { loadingOptions = false; }
+        }
+
+        void RefreshEnvPreview()
+        {
+            if (envPreview == null) return;
+            if (!larp.Valid) { envPreview.Text = "Larp não encontrado."; return; }
+            var sb = new StringBuilder();
+            sb.Append("larp.exe run \"").Append(Path.Combine(cfg.Game, Paths.TitleExe)).Append("\" --execute").Append(cfg.Flag("intro", false) ? "" : " -- -skipToIIS").Append("\n\n");
+            foreach (var kv in GameSession.BuildEnv(cfg, larp)) sb.Append(kv.Key).Append(" = ").Append(kv.Value).Append('\n');
+            sb.Append("\nLidos pelo Larp ao abrir:\n").Append(larp.SettingsIni).Append('\n').Append(larp.MenuIni);
+            envPreview.Text = sb.ToString();
+        }
+    }
+}

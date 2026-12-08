@@ -1,0 +1,47 @@
+DUCK LAUNCHER 2.0
+Launcher do LarpCity v1.2.4 com o Duck Trainer.
+
+
+O QUE VAI SER INSTALADO
+
+  Duck Launcher 2.0
+      Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
+      opções do F10, guarda e restaura saves e carrega o Duck Trainer.
+
+  LarpCity v1.2.4 (Windows / NVIDIA, pacote FULL oficial)
+      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.2.4.
+      Se já existir um Larp 1.2.4 ali, os saves, as opções e o cache de
+      shaders dele ficam como estão.
+
+  Duck Trainer
+      Menu do F4 (LB + RB no controle).
+
+
+O QUE NÃO VEM JUNTO
+
+  O jogo. Você precisa ter a sua própria cópia; o instalador só pergunta
+  onde está o arquivo game_scarlett_master.exe.
+
+
+REQUISITOS
+
+  Windows 10 ou 11 de 64 bits, placa NVIDIA com driver recente e bastante
+  memória (o jogo usa de 27 a 48 GB somando RAM e arquivo de paginação).
+
+
+CRÉDITOS E LICENÇAS
+
+  LarpCity (larp)        GPL-3.0     https://github.com/larpcity/larp
+      Binário oficial sem alterações, commit
+      00af3db58c7dd218888584cac1f94c7232286f49. O código-fonte está no
+      endereço acima.
+  ScriptHook VI          runtime de scripts nativos usado pelo trainer
+  MinHook                BSD-2-Clause (Tsuda Kageyu)
+  gta6-mod-sdk           MIT (KillianG)
+  GTA-VI-RPC             MIT (c4k3ss)
+  Fonte Pricedown        Typodermic Fonts (arte do instalador)
+
+  Os textos das licenças ficam na pasta "licencas" da instalação.
+
+  Este é um projeto de fãs, sem ligação com a Rockstar Games nem com a
+  Take-Two Interactive. Grand Theft Auto é marca dos seus donos.
