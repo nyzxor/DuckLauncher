@@ -176,3 +176,5 @@ O LarpCity vai no instalador como binário oficial sem alterações (commit `00a
 ## Aviso
 
 Este é um projeto de fãs, sem ligação com a Rockstar Games nem com a Take-Two Interactive. Grand Theft Auto é marca dos seus respectivos donos. Nenhum arquivo do jogo é distribuído por este projeto.
+
+**Feito por Slyvok & Yoshi**
