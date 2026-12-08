@@ -14,7 +14,7 @@ Por **Slyvok & Yoshi**  ·  **[Discord do Duck Launcher](https://discord.gg/kBSg
 
 ## Download
 
-**[Baixar o DuckLauncher-2.1.0-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
+**[Baixar o DuckLauncher-2.1.1-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
 
 Todas as versões ficam na página de [Releases](../../releases).
 
@@ -39,7 +39,7 @@ O instalador leva três coisas: o Duck Launcher 2.1, o LarpCity v1.2.4 (pacote o
 
 ## Como instalar
 
-1. Baixe o `DuckLauncher-2.1.0-Setup.exe` na página de [Releases](../../releases/latest) e abra.
+1. Baixe o `DuckLauncher-2.1.1-Setup.exe` na página de [Releases](../../releases/latest) e abra.
 2. Leia a tela de informações e clique em **Avançar**.
 3. Na página **Onde está o jogo**, clique em **Procurar** e escolha o `game_scarlett_master.exe` dentro da pasta do jogo. Sem esse arquivo a instalação não continua.
 4. Escolha a pasta de destino (o padrão serve) e clique em **Instalar**.
@@ -141,7 +141,7 @@ DuckLauncher.exe --play          abre e já inicia o jogo
 O instalador aceita, para instalação silenciosa:
 
 ```
-DuckLauncher-2.1.0-Setup.exe /SILENT /GAME="D:\Jogo\game_scarlett_master.exe"
+DuckLauncher-2.1.1-Setup.exe /SILENT /GAME="D:\Jogo\game_scarlett_master.exe"
 ```
 
 ## Compilar
@@ -158,7 +158,7 @@ powershell -ExecutionPolicy Bypass -File launcher2\tools\tests.ps1
 # testes do lado do launcher do contador de online (contra o contador publicado)
 powershell -ExecutionPolicy Bypass -File launcher2\tools\test-online.ps1 -Url https://ducklauncher.nyzxor.cc/online
 
-# o instalador: gera installer\output\DuckLauncher-2.1.0-Setup.exe
+# o instalador: gera installer\output\DuckLauncher-2.1.1-Setup.exe
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 

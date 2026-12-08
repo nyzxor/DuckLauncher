@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.1.0";
+        public const string Version = "2.1.1";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
