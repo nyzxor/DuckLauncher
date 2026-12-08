@@ -1,2 +1,176 @@
-# DuckLauncher
-Launcher para Windows que abre o jogo pelo LarpCity, edita as opções gráficas, faz backup dos saves e carrega o Duck Trainer sozinho. Por Slyvok &amp; Yoshi.
+# Duck Launcher
+
+**Launcher para Windows que abre o jogo pelo [LarpCity](https://github.com/larpcity/larp), cuida dos seus saves e carrega o Duck Trainer sozinho.**
+
+Por **Slyvok & Yoshi**.
+
+<p align="center">
+  <img src="docs/instalador-inicio.png" alt="Instalador do Duck Launcher" width="48%">
+  <img src="docs/instalador-jogo.png" alt="Página de seleção do jogo" width="48%">
+</p>
+
+> [!IMPORTANT]
+> O jogo **não** vem junto e não é distribuído aqui. Você precisa ter a sua própria cópia; o launcher só pergunta onde está o arquivo `game_scarlett_master.exe`.
+
+## Download
+
+| Arquivo | Situação |
+| --- | --- |
+| `DuckLauncher-2.0.0-Setup.exe` (instalador, ~75 MB) | **Em breve** |
+
+Quando sair, o instalador vai aparecer na página de [Releases](../../releases) deste repositório.
+
+## O que é
+
+O LarpCity é o programa que roda o jogo no PC. Ele funciona por linha de comando e arquivos de configuração. O Duck Launcher coloca uma interface em cima disso:
+
+- um botão **JOGAR** que abre o jogo com as opções certas;
+- as opções gráficas do Larp em português, sem editar arquivo na mão;
+- backup e restauração de saves;
+- o **Duck Trainer** (menu de trapaças do F4) carregado automaticamente.
+
+O instalador leva três coisas: o Duck Launcher 2.0, o LarpCity v1.2.4 (pacote oficial Windows / NVIDIA, sem alterações) e o Duck Trainer.
+
+## Requisitos
+
+- Windows 10 ou 11 de 64 bits
+- Placa de vídeo NVIDIA com driver recente
+- Bastante memória: o jogo usa de 27 a 48 GB somando RAM e arquivo de paginação
+- Uma cópia do jogo (a pasta que contém `game_scarlett_master.exe`)
+
+## Como instalar
+
+1. Baixe o `DuckLauncher-2.0.0-Setup.exe` (em breve) e abra.
+2. Leia a tela de informações e clique em **Avançar**.
+3. Na página **Onde está o jogo**, clique em **Procurar** e escolha o `game_scarlett_master.exe` dentro da pasta do jogo. Sem esse arquivo a instalação não continua.
+4. Escolha a pasta de destino (o padrão serve) e clique em **Instalar**.
+5. Abra o Duck Launcher e clique em **JOGAR**.
+
+Não precisa de administrador. O launcher vai para `%LOCALAPPDATA%\Programs\Duck Launcher` e o Larp para `%LOCALAPPDATA%\HZDuck\ports\larp-v1.2.4`.
+
+> [!NOTE]
+> **Primeira abertura:** o Larp monta o cache de shaders inteiro. Pode levar de minutos a uma hora, e o launcher mostra o progresso. Deixe terminar uma vez; as próximas aberturas são rápidas.
+
+> [!NOTE]
+> **Aviso do Windows:** o instalador é assinado como "Slyvok & Yoshi DuckLauncher", mas com um certificado próprio (autoassinado). O SmartScreen pode avisar que o editor é desconhecido. Clique em **Mais informações** e depois em **Executar assim mesmo**.
+
+## Como funciona
+
+O launcher tem seis páginas.
+
+### Início
+O botão **JOGAR**, o estado do jogo e seis cartões: save, Duck Trainer, driver NVIDIA, última sessão, versão do Larp e pastas. Enquanto o jogo carrega, a barra mostra quantos shaders (pipelines) ainda faltam compilar.
+
+### Gráficos
+As principais opções do menu F10 do Larp, em português, e três presets:
+
+| Preset | O que faz |
+| --- | --- |
+| **Estável** | 30 fps, sem geração de quadros |
+| **Fluido** | 30 fps de base com geração de quadros 2x (DLSS) |
+| **Padrão do Larp** | Devolve as opções da página ao padrão |
+
+O launcher grava nos mesmos arquivos que o Larp usa (`settings.ini` e `menu_style.ini`). O que você muda no launcher aparece no F10 do jogo, e o contrário também.
+
+### Avançado
+Threads de compilação, HDR, diagnóstico de GPU, variáveis de ambiente extras e a lista completa das opções do Larp, com busca.
+
+### Saves
+- **Backup manual** com um nome que você escolhe.
+- **Backup automático** ao fechar o jogo, quando a sessão gravou um save novo. Por padrão fica só o mais recente; dá para guardar 3, 5, 10 ou 20.
+- **Restaurar** um backup. Antes de trocar, o save em uso é guardado como backup de segurança.
+- **Importar** o save de outra pasta do Larp.
+- **Excluir** manda o backup para a Lixeira.
+
+Backups manuais e importados nunca são apagados pelo launcher. Restaurar só funciona com o jogo fechado.
+
+### Duck Trainer
+Liga e desliga o carregamento automático e edita as opções do trainer: idioma, lado do menu, controle, sons, linha de posição e presença no Discord.
+
+### Registro
+O log do jogo ao vivo, o log do launcher e o log guardado de cada sessão, inclusive das que terminam em queda.
+
+## Duck Trainer
+
+O launcher carrega o trainer dentro do Larp quando o jogo chega ao menu.
+
+| Ação | Teclado | Controle |
+| --- | --- | --- |
+| Abrir e fechar o menu | `F4` | Segurar `LB` + `RB` |
+| Mover | Setas | D-pad |
+| Escolher | `Enter` | `A` |
+| Voltar | `Backspace` | `B` |
+
+No jogo, `F10` abre o menu de opções do próprio Larp.
+
+## Onde ficam os arquivos
+
+| O quê | Onde |
+| --- | --- |
+| Opções do launcher | `duck-launcher2.ini`, ao lado do `DuckLauncher.exe` |
+| Log do launcher | `duck-launcher2.log`, na mesma pasta |
+| Backups de save | pasta `save-backups`, na mesma pasta |
+| Save em uso, opções e cache do Larp | `%LOCALAPPDATA%\HZDuck\ports\larp-v1.2.4` (`data` e `cache`) |
+| Arquivos do trainer | `%LOCALAPPDATA%\larp\duck-shvi\shvi` |
+
+Desinstalar remove o launcher e o Larp, mas **mantém** os saves, as opções, o cache de shaders e os backups.
+
+## Linha de comando
+
+```
+DuckLauncher.exe --page saves    abre direto numa página (home, graphics, advanced, saves, trainer, logs)
+DuckLauncher.exe --play          abre e já inicia o jogo
+```
+
+O instalador aceita, para instalação silenciosa:
+
+```
+DuckLauncher-2.0.0-Setup.exe /SILENT /GAME="D:\Jogo\game_scarlett_master.exe"
+```
+
+## Compilar
+
+O launcher é C# com WPF (.NET Framework 4.x) e usa o compilador que já vem no Windows. Não precisa instalar nada.
+
+```powershell
+# o launcher: gera DuckLauncher.exe
+powershell -ExecutionPolicy Bypass -File launcher2\build.ps1
+
+# testes das partes que mexem em arquivos (opções do Larp e saves)
+powershell -ExecutionPolicy Bypass -File launcher2\tools\tests.ps1
+
+# o instalador: gera installer\output\DuckLauncher-2.0.0-Setup.exe
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+Para o instalador você precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.php) e do pacote oficial `larp-v1.2.4-windows-FULL.zip` em `installer\vendor\`, baixado da [página de versões do LarpCity](https://github.com/larpcity/larp/releases/tag/v1.2.4). O script confere o SHA-256 do zip antes de usar.
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `launcher2\` | Código do launcher, tema e a tabela das opções do Larp |
+| `installer\` | Script do Inno Setup (`DuckLauncher.iss`), arte e scripts de build e assinatura |
+| `profile\shvi\` | Arquivos do Duck Trainer |
+
+## Problemas comuns
+
+- **O jogo demora muito na primeira vez.** É a compilação do cache de shaders. Acompanhe o número de pipelines na página Início.
+- **Queda com erro `0x887A0005`.** O cartão **Driver NVIDIA** da página Início avisa quando o limite de cache de shaders do driver está baixo e oferece a correção.
+- **O trainer não abriu.** Veja o estado na página Duck Trainer e use **Reinstalar arquivos**. O log do trainer abre por lá.
+- **O instalador pede para fechar o launcher.** Feche o Duck Launcher e o jogo antes de instalar ou atualizar.
+
+## Créditos e licenças
+
+| Projeto | Licença | Autor |
+| --- | --- | --- |
+| [LarpCity (larp)](https://github.com/larpcity/larp) | GPL-3.0 | LarpCity |
+| ScriptHook VI | — | runtime de scripts nativos usado pelo trainer |
+| MinHook | BSD-2-Clause | Tsuda Kageyu |
+| gta6-mod-sdk | MIT | KillianG |
+| GTA-VI-RPC | MIT | c4k3ss |
+| Fonte Pricedown | — | Typodermic Fonts |
+
+O LarpCity vai no instalador como binário oficial sem alterações (commit `00af3db58c7dd218888584cac1f94c7232286f49`); o código-fonte dele está no repositório do projeto. Os textos das licenças ficam na pasta `licencas` da instalação.
+
+## Aviso
+
+Este é um projeto de fãs, sem ligação com a Rockstar Games nem com a Take-Two Interactive. Grand Theft Auto é marca dos seus respectivos donos. Nenhum arquivo do jogo é distribuído por este projeto.
