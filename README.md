@@ -14,11 +14,9 @@ Por **Slyvok & Yoshi**.
 
 ## Download
 
-| Arquivo | Situação |
-| --- | --- |
-| `DuckLauncher-2.0.0-Setup.exe` (instalador, ~75 MB) | **Em breve** |
+**[Baixar o DuckLauncher-2.0.0-Setup.exe](../../releases/latest)** (instalador, ~75 MB)
 
-Quando sair, o instalador vai aparecer na página de [Releases](../../releases) deste repositório.
+Todas as versões ficam na página de [Releases](../../releases).
 
 ## O que é
 
@@ -40,7 +38,7 @@ O instalador leva três coisas: o Duck Launcher 2.0, o LarpCity v1.2.4 (pacote o
 
 ## Como instalar
 
-1. Baixe o `DuckLauncher-2.0.0-Setup.exe` (em breve) e abra.
+1. Baixe o `DuckLauncher-2.0.0-Setup.exe` na página de [Releases](../../releases/latest) e abra.
 2. Leia a tela de informações e clique em **Avançar**.
 3. Na página **Onde está o jogo**, clique em **Procurar** e escolha o `game_scarlett_master.exe` dentro da pasta do jogo. Sem esse arquivo a instalação não continua.
 4. Escolha a pasta de destino (o padrão serve) e clique em **Instalar**.
@@ -143,16 +141,17 @@ powershell -ExecutionPolicy Bypass -File launcher2\tools\tests.ps1
 powershell -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-Para o instalador você precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.php) e do pacote oficial `larp-v1.2.4-windows-FULL.zip` em `installer\vendor\`, baixado da [página de versões do LarpCity](https://github.com/larpcity/larp/releases/tag/v1.2.4). O script confere o SHA-256 do zip antes de usar.
+Para o instalador você precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.php). O script faz o resto sozinho: compila o launcher se faltar, baixa o pacote oficial `larp-v1.2.4-windows-FULL.zip` da [página de versões do LarpCity](https://github.com/larpcity/larp/releases/tag/v1.2.4) para `installer\vendor\` (cerca de 128 MB, com o SHA-256 conferido), junta o Duck Trainer de `profile\shvi\` e assina o resultado com um certificado autoassinado do seu usuário.
 
 | Pasta | Conteúdo |
 | --- | --- |
 | `launcher2\` | Código do launcher, tema e a tabela das opções do Larp |
 | `installer\` | Script do Inno Setup (`DuckLauncher.iss`), arte e scripts de build e assinatura |
+| `profile\shvi\` | Duck Trainer já compilado (ScriptHook VI, o plugin e os catálogos) |
 | `launcher-src\` | Logo e ícone |
 | `licencas\` | Textos das licenças de terceiros |
 
-Não estão no repositório: os binários do Duck Trainer (`profile\shvi\`), o pacote do Larp e a fonte Pricedown (`launcher-src\pricedown.ttf`, usada só por `installer\art.ps1` para redesenhar a arte; as imagens prontas estão em `installer\art\`).
+Não estão no repositório: o pacote do Larp (o build baixa) e a fonte Pricedown (`launcher-src\pricedown.ttf`, usada só por `installer\art.ps1` para redesenhar a arte; as imagens prontas estão em `installer\art\`).
 
 ## Problemas comuns
 

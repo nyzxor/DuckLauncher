@@ -1,0 +1,407 @@
+# Vehicle special editions (presets): model<TAB>0xJOAAT<TAB>display name.
+# From nativedb names/vehicle_presets.tsv (scripthook-vi, build 1794606036). Two hashes may share a name
+# (with and without the vehiclepreset_ prefix): the second is marked (alt).
+airgator	0xA0D6E555	Big Game Airboat
+airgator	0x21DE78C4	Big Game Airboat (alt)
+airgator	0xA1533EDC	Dr Sheehan's Airboat
+airgator	0x3F2A0CF3	Dr Sheehan's Airboat (alt)
+airgator	0xB26CBBB3	Kowaachobee Airboat
+airgator	0x7F3252B7	Kowaachobee Airboat (alt)
+airgator	0xDFCD02D2	Naughty Boy Airboat
+airgator	0xB852DC90	Naughty Boy Airboat (alt)
+airgator	0xB5EEDF9C	Will O' The Wisp Airboat
+airgator	0x099B081E	Will O' The Wisp Airboat (alt)
+akane	0x5DDB8DEA	Cousin Carlo's Akane
+akane	0xC67F51F8	Cousin Carlo's Akane (alt)
+alvinov1	0xEE805833	Burnished Alvino
+alvinov1	0x4C11961C	Burnished Alvino (alt)
+astron	0x993E3CB6	Pink Licorice Astron
+astron	0xC6B07AF5	Pink Licorice Astron (alt)
+avarus	0x0AA70462	Hellraiser Avarus
+avarus	0x46DFA44F	Hellraiser Avarus (alt)
+azure	0xAD0B00CD	Revolutionary Azure
+azure	0xB637068F	Revolutionary Azure (alt)
+azure	0x7F5E17F6	Westbound Azure
+azure	0xB7EF1A57	Westbound Azure (alt)
+baller2	0x0420945D	Pink Sunset Baller
+baller2	0x314067EA	Pink Sunset Baller (alt)
+baller8	0xA8AFCFC9	Big Shot Baller-STD
+baller8	0x0E48C701	Big Shot Baller-STD (alt)
+bandito	0xE4A66ED0	Beer Buggy Bandito
+bandito	0x10C74479	Beer Buggy Bandito (alt)
+bandito	0xDF9CBD9E	Blood Moon Bandito
+bandito	0xE1FF54EC	Blood Moon Bandito (alt)
+bandito	0x6843C29C	Muckspreader Bandito
+bandito	0xABDC7B7B	Muckspreader Bandito (alt)
+banshee	0xAE1F0B09	DriveShaft Banshee
+banshee	0xFEF736ED	DriveShaft Banshee (alt)
+bison1800	0x2F56BEA2	Alpha Bison
+bison1800	0xD0A2E0E5	Alpha Bison (alt)
+bison900	0x513AD221	Gator Shack Bison
+bison900	0xD693412E	Gator Shack Bison (alt)
+blazer4	0xC7B68315	Azalea Street Blazer
+blazer4	0x8C15816F	Azalea Street Blazer (alt)
+blazer4	0x8BCD6C57	Chrome Street Blazer
+blazer4	0x7B053F0A	Chrome Street Blazer (alt)
+blazer4	0x1C34E01F	Tormentor Street Blazer
+blazer4	0xF6A84189	Tormentor Street Blazer (alt)
+blista2	0x328DCDD4	She's All That Blista
+blista2	0x8E6ABBBE	She's All That Blista (alt)
+bmx	0x3BBDDBA4	Immortal BMX
+bmx	0xAF71F266	Immortal BMX (alt)
+bmx	0xBA8DFC4C	Millionaire BMX
+bmx	0xEC6DD54A	Millionaire BMX (alt)
+bobcatxl	0x1ED9AB07	Flamingo Bobcat
+bobcatxl	0xC4513279	Flamingo Bobcat (alt)
+boxville	0x03149F19	Cherry Popper Boxville
+boxville	0xA6678999	Cherry Popper Boxville (alt)
+caddy	0x283CA5FB	Camo Caddy
+caddy	0x6D2F22DC	Camo Caddy (alt)
+caddy	0x002EB6CD	Cellerica Caddy
+caddy	0xD7C5BF8C	Cellerica Caddy (alt)
+caddy	0x9C2859E6	Donk Caddy
+caddy	0x16238411	Donk Caddy (alt)
+caddy	0x5FD36BB9	Glamor Caddy
+caddy	0x735EC08D	Glamor Caddy (alt)
+caddy	0xADD130DE	Lowrider Caddy
+caddy	0xC46ACF92	Lowrider Caddy (alt)
+caddy	0x0AB22D5B	Partytime Caddy
+caddy	0xE5F6CD18	Partytime Caddy (alt)
+caddy	0xD1E4F6C0	Pink Champagne Caddy
+caddy	0x18032F0F	Pink Champagne Caddy (alt)
+caddy	0xA0C42EB1	Punk Putter Caddy
+caddy	0xB18F7182	Punk Putter Caddy (alt)
+caddy	0x4DAE8100	Swampy Sal's Caddy
+caddy	0x53F706EB	Swampy Sal's Caddy (alt)
+caddy	0x503A05A9	Sweet Land Caddy
+caddy	0x37A43DAF	Sweet Land Caddy (alt)
+caddy	0xFD3B19DF	Tactical Caddy
+caddy	0x867E1133	Tactical Caddy (alt)
+caddy2	0x67AE2AD1	Celebration Caddy
+caddy2	0x3F82B740	Celebration Caddy (alt)
+calder	0x6D7489A3	Ocean Pearl CB69
+calder	0x9CFD1970	Ocean Pearl CB69 (alt)
+caracara4x4	0x9330C9C3	Jackals Caracara
+caracara4x4	0x0816BAF4	Jackals Caracara (alt)
+caracara4x4	0xE3517767	Old Glory Caracara
+caracara4x4	0x1E4E69FA	Old Glory Caracara (alt)
+carbonrs	0x20EEBB17	Hung Carbon RS
+carbonrs	0xC60D5F39	Hung Carbon RS (alt)
+cavalcade3	0x83320098	Booty Bang Cavalcade
+cavalcade3	0xCB3A9FD8	Booty Bang Cavalcade (alt)
+cavalcade3	0x148E3B60	Narcos Cavalcade
+cavalcade3	0x062F893B	Narcos Cavalcade (alt)
+chavosxs	0xA5F685C8	DIY Chavos
+chavosxs	0xEB5090FA	DIY Chavos (alt)
+cliffhanger	0x1CE31F57	Sandblasted Cliffhanger
+cliffhanger	0xC55A915D	Sandblasted Cliffhanger (alt)
+cometretro	0x71FA6E48	Buttermilk Comet Retro
+cometretro	0x56CEFBB3	Buttermilk Comet Retro (alt)
+coquette2	0xBBB49691	Oubliette Coquette
+coquette2	0xA5FC669A	Oubliette Coquette (alt)
+coquette4	0xA5088879	Enforcer Coquette
+coquette4	0x230ECC8D	Enforcer Coquette (alt)
+coquette4	0xB5B18426	Vice Vinyl Coquette
+coquette4	0x0FD3CE15	Vice Vinyl Coquette (alt)
+cruiser	0x22F02D4F	Ghost Cruiser
+cruiser	0xE1A4F886	Ghost Cruiser (alt)
+cypher	0x01CBDEF4	Bareback Cypher
+cypher	0x3F707695	Bareback Cypher (alt)
+cypher	0x13D7A18D	Burning Cypher
+cypher	0x9129D639	Burning Cypher (alt)
+cypher	0x9BF92BEB	Pop Art Cypher
+cypher	0xD915651A	Pop Art Cypher (alt)
+declasse500	0xA450E72B	Broken Oak Bobcat
+declasse500	0x4EBCB975	Broken Oak Bobcat (alt)
+devanity	0xFCDD35E0	Cotton Candy Devanity
+devanity	0x9FBB8D0F	Cotton Candy Devanity (alt)
+devanity	0xF0A6D024	DriveShaft Devanity
+devanity	0x70DF9E28	DriveShaft Devanity (alt)
+dibnah	0x3BAD7C24	Dot Matrix Dibnah
+dibnah	0xD8FB92DF	Dot Matrix Dibnah (alt)
+dibnah	0xF9E846DB	Mosaic Dibnah
+dibnah	0x50883601	Mosaic Dibnah (alt)
+dominator7	0x883DA9E1	Darkling Dominator
+dominator7	0xF55DB7A2	Darkling Dominator (alt)
+dominator7	0xB1C9AB7C	Kinetic Dominator
+dominator7	0x36D6ADBB	Kinetic Dominator (alt)
+dominator7	0x084B316A	Murica Dominator
+dominator7	0x7BAD172A	Murica Dominator (alt)
+dominatorbuggy	0x8EF66517	Vapid Dominator Buggy
+dominatorbuggy	0xFBC312FD	Vapid Dominator Buggy (alt)
+dominatorclassic	0xBF21B971	Anarchist Dominator
+dominatorclassic	0xB28A4ECB	Anarchist Dominator (alt)
+dorado	0xEC7E898F	Allegiance Dorado
+dorado	0x037446BA	Allegiance Dorado (alt)
+double	0xEF1D450A	Double T
+double	0x61B99994	Double T (alt)
+dubsta	0x0D410244	Fatstaks Dubsta
+dubsta	0x9789190A	Fatstaks Dubsta (alt)
+dubsta	0xBEA54383	Freddie's Dubsta
+dubsta	0x0DDAC988	Freddie's Dubsta (alt)
+dubsta	0x5772EB1F	Gilded Dubsta
+dubsta	0x80255E69	Gilded Dubsta (alt)
+dubsta	0x58E721F3	Red Queen Dubsta
+dubsta	0x82271314	Red Queen Dubsta (alt)
+duster	0x236B45DD	Meteor Duster
+duster	0xA1FA81F9	Meteor Duster (alt)
+duster2	0xE563923D	Stolen Valor 300-H
+duster2	0xFF57B260	Stolen Valor 300-H (alt)
+elegy	0x53AAEDF4	Chameleon Elegy
+elegy	0xBF432176	Chameleon Elegy (alt)
+elegy	0xB3F46357	Drifter Elegy
+elegy	0xC1642D0E	Drifter Elegy (alt)
+elegy	0xCBDEC502	Venturas BLVD Elegy
+elegy	0xFDC63D86	Venturas BLVD Elegy (alt)
+emerus	0x12BEE238	Black Widow Emerus
+emerus	0x632F5612	Black Widow Emerus (alt)
+emerus	0x6B5CD6BB	Honeycomb Emerus
+emerus	0x92772724	Honeycomb Emerus (alt)
+emerus	0xA5871F08	Royal Ruby Emerus
+emerus	0x4E34A0D5	Royal Ruby Emerus (alt)
+emerus	0x9CC332FD	Seaspray Emerus
+emerus	0x418215C2	Seaspray Emerus (alt)
+emperor	0x9CC2E20E	Sunrise Emperor
+emperor	0xB5E2A933	Sunrise Emperor (alt)
+enduro	0x098BD363	Flipside Enduro
+enduro	0x0BD5F6B7	Flipside Enduro (alt)
+erode	0xD122E505	Glacier Erode
+erode	0xCD3A5D4B	Glacier Erode (alt)
+esskey	0xA5AAF75F	Thicc Esskey
+esskey	0x65AC24F1	Thicc Esskey (alt)
+fcr	0xF3BAC7C7	Booty FCR 1000
+fcr	0x018CB956	Booty FCR 1000 (alt)
+fcr	0x1BD38367	Dogfight FCR
+fcr	0x7EC36336	Dogfight FCR (alt)
+furia	0x297CE0D3	Big Cat Furia
+furia	0x537EE853	Big Cat Furia (alt)
+futo	0xB5999686	Monster Futo
+futo	0xC7833A34	Monster Futo (alt)
+ganado	0x5429B908	Citrus Ganado
+ganado	0xF13A3748	Citrus Ganado (alt)
+ganado	0x09695F4E	Smush! Ganado
+ganado	0x8765A4A1	Smush! Ganado (alt)
+gauntlet5	0xF6F782C9	Bullion Gauntlet
+gauntlet5	0xE95C6021	Bullion Gauntlet (alt)
+gauntlet5	0xD5A96FF8	DriveShaft Gauntlet
+gauntlet5	0xFABA755B	DriveShaft Gauntlet (alt)
+gauntlet5	0xCA351FF3	Revenant Gauntlet
+gauntlet5	0x05695C09	Revenant Gauntlet (alt)
+golfcarthotrod	0x958CF13B	Brimstone Golfer
+golfcarthotrod	0x534C361A	Brimstone Golfer (alt)
+grouse	0xAE4E9174	Getaway Grouse
+grouse	0xF3939953	Getaway Grouse (alt)
+grouse	0xE10576E1	Thirsty Grouse
+grouse	0x25047C34	Thirsty Grouse (alt)
+growler	0x60BDCFCD	Bubblegum Growler
+growler	0x2F6C8B92	Bubblegum Growler (alt)
+growler	0xF39A8E8F	Hornet Growler
+growler	0x37B4D614	Hornet Growler (alt)
+hustler	0x2FFE9BE7	DriveShaft Hustler
+hustler	0x298D53DC	DriveShaft Hustler (alt)
+italirsx	0xDCFA746E	Dolce Vita RSX
+italirsx	0x094D3020	Dolce Vita RSX (alt)
+italirsx	0x047844DF	Status RSX
+italirsx	0x38DBF713	Status RSX (alt)
+journey	0xDBAD8E5D	DriveShaft Journey
+journey	0x312775E1	DriveShaft Journey (alt)
+journey	0xDFAD0EA9	Erotic Journey
+journey	0x38DB3490	Erotic Journey (alt)
+jubilee	0x6733DE34	Diamond Jubilee
+jubilee	0x837E43B6	Diamond Jubilee (alt)
+jubilee	0xB80C8DB9	Princess Jubilee
+jubilee	0x1F2C2272	Princess Jubilee (alt)
+kamacho	0x0D86C547	Black Moth Kamacho
+kamacho	0x13BBF564	Black Moth Kamacho (alt)
+lectro	0xD9510B52	Emilio's Lectro
+lectro	0x6E42F79B	Emilio's Lectro (alt)
+lurepredator	0xACF677A7	Cold Case L35P
+lurepredator	0x5146CDE3	Cold Case L35P (alt)
+mallard	0xBCE463CC	Black Dragon Mallard
+mallard	0x10AE2625	Black Dragon Mallard (alt)
+mallard	0xC0FDB773	Blazing Mallard
+mallard	0x7B889598	Blazing Mallard (alt)
+mallard	0xCA82007F	Kyle's Mallard
+mallard	0x3CB4BA66	Kyle's Mallard (alt)
+mallard	0x4E0F7865	Silver Bullet Mallard
+mallard	0xC7F161B9	Silver Bullet Mallard (alt)
+mammatus	0x955BA150	Pussycat Mammatus
+mammatus	0xB1315F87	Pussycat Mammatus (alt)
+manchez	0x9556B575	Pacific Manchez
+manchez	0x7FF6B297	Pacific Manchez (alt)
+marshall	0x38987ADC	Beer Monster Marshall
+marshall	0x421C7C91	Beer Monster Marshall (alt)
+marshall	0x9B5807E5	DriveShaft Marshall
+marshall	0x6F1EFBD7	DriveShaft Marshall (alt)
+marshall	0x5FAFAF2F	Venomous Marshall
+marshall	0xC1C2B33A	Venomous Marshall (alt)
+maverick	0x774971C3	Black Dragon Maverick
+maverick	0x5BA71C65	Black Dragon Maverick (alt)
+mobilityscooter	0xFB94D563	Donk Boomazoom
+mobilityscooter	0x9BF8F077	Donk Boomazoom (alt)
+mobilityscooter	0xD46930C2	Independence Boomazoom
+mobilityscooter	0x044A4C13	Independence Boomazoom (alt)
+mobilityscooter	0x71E3D1FC	Lowrider Boomazoom
+mobilityscooter	0x0ECD7E0D	Lowrider Boomazoom (alt)
+mobilityscooter	0x54F80F13	Nugget Boomazoom
+mobilityscooter	0xC2F60698	Nugget Boomazoom (alt)
+mobilityscooter	0x0E3292E8	Seashell Boomazoom
+mobilityscooter	0x6D686ADE	Seashell Boomazoom (alt)
+mobilityscooter	0x20269D0B	Spec Ops Boomazoom
+mobilityscooter	0x79CBF7C9	Spec Ops Boomazoom (alt)
+mobilityscooter	0x4E013EE0	Speedy Boomazoom
+mobilityscooter	0xB5185308	Speedy Boomazoom (alt)
+mobilityscooter	0x184543FF	Yesteryear Boomazoom
+mobilityscooter	0x3FDAE70E	Yesteryear Boomazoom (alt)
+moocher	0xC9C8417D	Preacher's Moocher
+moocher	0x0A5E975A	Preacher's Moocher (alt)
+nightblade2	0x6B59623F	Cultist Nightblade
+nightblade2	0x46D98AA4	Cultist Nightblade (alt)
+nimbus	0x633F3DE3	Booty Bang Nimbus
+nimbus	0xE4A8586C	Booty Bang Nimbus (alt)
+outlaw	0x9C63A4A4	Love Buggy Outlaw
+outlaw	0x03FE242C	Love Buggy Outlaw (alt)
+paragon	0x2858D6BF	Queen Bee Paragon
+paragon	0x403B6182	Queen Bee Paragon (alt)
+penumbra	0x03DDEEF4	Party Girl Penumbra
+penumbra	0xF47383D1	Party Girl Penumbra (alt)
+penumbraff	0xD1C6B30C	Blue Drake Penumbra
+penumbraff	0xA1613B42	Blue Drake Penumbra (alt)
+phantom3	0x70792E8B	1776 Phantom
+phantom3	0x255B1CCD	1776 Phantom (alt)
+phoenix	0x9B7157CF	Blazin' Phoenix
+phoenix	0x2EF0FA20	Blazin' Phoenix (alt)
+phoenix	0x56E2E2F9	Soaring Phoenix
+phoenix	0xD50F585E	Soaring Phoenix (alt)
+picador	0x3D0AE4D0	Battler Picador
+picador	0xD4E77E1F	Battler Picador (alt)
+picador	0xB769CBE3	Seafoam Picador
+picador	0xC80B936B	Seafoam Picador (alt)
+picador	0x06EC0AEC	Trippin' Picador
+picador	0x490C0408	Trippin' Picador (alt)
+polmav	0x149B25EF	Lacewing Maverick
+polmav	0x63A09D9A	Lacewing Maverick (alt)
+rancher	0xFD180FC3	Mud Crasher Rancher
+rancher	0xFFF5C79A	Mud Crasher Rancher (alt)
+rancher	0x9406B65D	Red Apple Orchard Rancher
+rancher	0x51F511DC	Red Apple Orchard Rancher (alt)
+rebel	0xBB27F000	Cheshire Rebel
+rebel	0x8A5430CF	Cheshire Rebel (alt)
+rebel	0xF916EB7D	Trash Rebel
+rebel	0x5C1E5464	Trash Rebel (alt)
+reclaimerclassic	0x7B2B0A02	Finns Reclaimer
+reclaimerclassic	0xAE2F6D34	Finns Reclaimer (alt)
+rhode	0xCBB02426	Henshaw Rhode
+rhode	0x7E7C4236	Henshaw Rhode (alt)
+riataclassic	0x0459C52D	Survivor Riata
+riataclassic	0x4A48C34C	Survivor Riata (alt)
+ruiner	0x7BEF7717	Turbo Ruiner
+ruiner	0x526C57B9	Turbo Ruiner (alt)
+sanchez	0xB5C00EC0	Berserker Sanchez
+sanchez	0x1E6617AD	Berserker Sanchez (alt)
+sanchez	0xDD3AD68C	Jackals Sanchez
+sanchez	0x0B360851	Jackals Sanchez (alt)
+sanchez	0x5B88A42C	Pharaoh Sanchez
+sanchez	0xEE05B1A1	Pharaoh Sanchez (alt)
+sanchez	0x4ADB02D1	Royal Sanchez
+sanchez	0xE45B9E4D	Royal Sanchez (alt)
+sanchez	0x04364DF2	Sunset Sanchez
+sanchez	0x7A73E6EA	Sunset Sanchez (alt)
+schafters	0xC632596D	Lagoon Schafter
+schafters	0x74FC6096	Lagoon Schafter (alt)
+scorcher	0xC364F9FD	Candyman Scorcher
+scorcher	0xCA7BC3D0	Candyman Scorcher (alt)
+seasparrow	0x67AD1C63	Bogskimmer Sea Sparrow
+seasparrow	0x45CAC0F8	Bogskimmer Sea Sparrow (alt)
+shamal	0xE53B3054	Cellerica Shamal
+shamal	0x46F03F68	Cellerica Shamal (alt)
+shamal	0xFA2F8C2F	Love Fist Shamal
+shamal	0x712B218C	Love Fist Shamal (alt)
+shifter	0x1E64B305	Shrimp and Save Shifter
+shifter	0xAA2412B9	Shrimp and Save Shifter (alt)
+skivvy	0xBC1F0515	Rainbow Ripple L20S
+skivvy	0x19D2340D	Rainbow Ripple L20S (alt)
+slamvan	0x0302BD72	Rocket Slamvan
+slamvan	0xE911179B	Rocket Slamvan (alt)
+sovereign107	0xA00EF733	Blood Fever Sovereign
+sovereign107	0xB8530947	Blood Fever Sovereign (alt)
+sovereign107	0x2AAD89EA	DriveShaft Sovereign
+sovereign107	0x2F046A07	DriveShaft Sovereign (alt)
+sovereign107	0xB0D6247E	Peacock Sovereign
+sovereign107	0xBA8C8E0E	Peacock Sovereign (alt)
+squalo	0x1C47E318	Shining Sea Squalo
+squalo	0x6A8F503D	Shining Sea Squalo (alt)
+squalo	0x62135F37	Street Art Squalo
+squalo	0xC9FF270B	Street Art Squalo (alt)
+stallion	0xE55B138E	Apocalypse Stallion
+stallion	0x2A62BCD3	Apocalypse Stallion (alt)
+stallion	0x389FA419	Rampant Stallion
+stallion	0x72C66294	Rampant Stallion (alt)
+stanierg2	0x3390171F	Peppermint Stanier
+stanierg2	0x2ED87C6A	Peppermint Stanier (alt)
+sungrazer	0xE39DD5A4	Springtime Sungrazer
+sungrazer	0x669D46BC	Springtime Sungrazer (alt)
+supervolito	0x3C230275	Avalanche Supervolito
+supervolito	0x045E00FA	Avalanche Supervolito (alt)
+tao	0x6B189D60	Rudolph Tao
+tao	0xAA87C1C9	Rudolph Tao (alt)
+tempesta	0x6A3806D9	Gold Rush Tempesta
+tempesta	0x55D2367E	Gold Rush Tempesta (alt)
+tempesta	0x352265CC	Mojito Tempesta
+tempesta	0xE3229CE3	Mojito Tempesta (alt)
+tempesta	0x144530D7	Raul's Tempesta
+tempesta	0x19FDB62C	Raul's Tempesta (alt)
+tempesta	0x1F500350	Valiant Tempesta
+tempesta	0x1A685B97	Valiant Tempesta (alt)
+torlan	0x6D0B2BEE	Ambergris Torlan
+torlan	0x568917C0	Ambergris Torlan (alt)
+toros	0x5016BD80	Lustrous Toros
+toros	0x1E5F29DD	Lustrous Toros (alt)
+transgressor	0xCAD4DF57	Axanthic Transgressor
+transgressor	0x0E5CEF56	Axanthic Transgressor (alt)
+verus	0xFD3E679D	Donk Verus
+verus	0xC83E9FC3	Donk Verus (alt)
+vigero3	0x1C1470AF	Twinstripe Vigero
+vigero3	0x77B518F2	Twinstripe Vigero (alt)
+vitello	0x2427C93D	Dante's Vitello
+vitello	0x9D2D2556	Dante's Vitello (alt)
+vitello	0xA442345E	Lipgloss Vitello
+vitello	0x2202E671	Lipgloss Vitello (alt)
+volatus	0x0DB71D5F	Atlantic Volatus
+volatus	0x770C2153	Atlantic Volatus (alt)
+volatus	0x34980C21	Dragonfly Volatus
+volatus	0xEB73D48F	Dragonfly Volatus (alt)
+walton	0x235764F0	Blue Silk Walton
+walton	0xC5C83D4D	Blue Silk Walton (alt)
+walton	0x4B445E4C	Fruit Outlet Walton
+walton	0xA01E3B91	Fruit Outlet Walton (alt)
+walton	0x77B61B90	Gravekeeper Walton
+walton	0x619D1F5C	Gravekeeper Walton (alt)
+walton	0x4ACFE1DF	Tap-Tap Walton
+walton	0xFB625129	Tap-Tap Walton (alt)
+windsor2	0x3E07A5D6	GILF Windsor
+windsor2	0xB7C942F8	GILF Windsor (alt)
+windsor2	0xEC526709	Gold Scarab Windsor
+windsor2	0xA8AFBECF	Gold Scarab Windsor (alt)
+woodland	0x14B94CEA	Flower Child Woodland
+woodland	0xF8B13F4B	Flower Child Woodland (alt)
+yosemite1500	0x4027CD57	Beer Nuts Yosemite
+yosemite1500	0x36E73A73	Beer Nuts Yosemite (alt)
+youga2	0xFDD4B4AD	King of Swing Youga
+youga2	0x65EF5216	King of Swing Youga (alt)
+youga2	0xF388C1D5	Love Fist Youga
+youga2	0x1CBC0434	Love Fist Youga (alt)
+youga2	0x0CDDB44C	Third Eye Youga
+youga2	0xC1C1E7E8	Third Eye Youga (alt)
+yougaxl	0x22FBA983	Acid Youga
+yougaxl	0xDCE8433F	Acid Youga (alt)
+yougaxl	0x178F37A4	DriveShaft Youga
+yougaxl	0x8749544A	DriveShaft Youga (alt)
+zion2	0x65806164	Glitterbomb APOC
+zion2	0xFD0D78A2	Glitterbomb APOC (alt)
+zombieb	0xB6A86885	Dirt Rocket Zombie Bobber
+zombieb	0x8F842006	Dirt Rocket Zombie Bobber (alt)
+zombieb	0x6F691726	Emerald Zombie Bobber
+zombieb	0xFD08FDF5	Emerald Zombie Bobber (alt)
+zombieb	0x540AA6FD	Oxygen Zombie Bobber
+zombieb	0x069139F3	Oxygen Zombie Bobber (alt)

@@ -8,6 +8,8 @@ duck-launcher*.ini
 duck-setup.ini
 *.log
 save-backups/
-# not redistributed here
-profile/
+# the trainer's own data, and what is not redistributed here
+profile/**/*.bak*
+profile/**/*.log
+profile/**/duck_trainer.cfg
 launcher-src/pricedown.ttf
