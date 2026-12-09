@@ -131,6 +131,13 @@ namespace DuckLauncher2
             if (wave != "auto") add("LARP_HOST_MAX_WAVE", wave);
             if (cfg.Flag("dred", false)) add("LARP_D3D12_DRED", "1");
             if (cfg.Flag("hdr", false)) add("LARP_HDR", "1");
+            // The Duck Trainer creates vehicles only when the game starts with this (its own opt-in, read once when
+            // it loads): without it "Spawn vehicle" and the preview show as blocked.
+            if (cfg.Flag("trainer", true) && cfg.Flag("vehicle_spawn", true)) add("SHVI_EXPERIMENTAL_VEHICLE", "1");
+            // The Mods page (developer mode). Larp loads every .dll / .asi of its mods folders unless told not to.
+            if (!cfg.Flag("mods", true)) add("LARP_NO_MODS", "1");
+            else if (Mods.LoaderActive(larp) && cfg.Game.Length > 0) add("OPENRAGE_GAME_DIR", cfg.Game);   // where openrage's loader finds <game>\mods
+            if (cfg.Flag("dev_mode", false) && cfg.Flag("duck_dev", false) && cfg.Flag("trainer", true)) add("DUCK_DEV", "1");
             foreach (var raw in cfg.ExtraEnv.Split('\n'))
             {
                 string line = raw.Trim();

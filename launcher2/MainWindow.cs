@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.1.1";
+        public const string Version = "2.1.2";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -147,7 +147,9 @@ namespace DuckLauncher2
                 // --page <name>: open on that page (home, graphics, advanced, saves, trainer, logs)
                 var args = Environment.GetCommandLineArgs();
                 int at = Array.IndexOf(args, "--page");
-                ShowPage(at >= 0 && at + 1 < args.Length && pages.ContainsKey(args[at + 1]) ? args[at + 1] : "home");
+                RefreshDevMode();
+                string first = at >= 0 && at + 1 < args.Length && pages.ContainsKey(args[at + 1]) ? args[at + 1] : "home";
+                ShowPage(first == "mods" && !DevMode ? "home" : first);
                 RefreshEverything();
                 session.Adopt();
                 if (Array.IndexOf(args, "--play") >= 0 && !session.Active) Play();   // a shortcut straight into the game
@@ -224,6 +226,7 @@ namespace DuckLauncher2
             add("advanced", "Avançado", Glyph.Advanced);
             add("saves", "Saves", Glyph.Save);
             add("trainer", "Duck Trainer", Glyph.Pad);
+            add("mods", "Mods", Glyph.Mods);   // developer mode only (RefreshDevMode)
             add("logs", "Registro", Glyph.Log);
 
             sideDot = new Ellipse { Width = 9, Height = 9, Fill = Ui.B("Good"), Margin = new Thickness(0, 1, 9, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -277,6 +280,7 @@ namespace DuckLauncher2
             pages["advanced"] = BuildAdvanced();
             pages["saves"] = BuildSaves();
             pages["trainer"] = BuildTrainer();
+            pages["mods"] = BuildMods();
             pages["logs"] = BuildLogs();
             foreach (var p in pages.Values) { p.Visibility = Visibility.Collapsed; host.Children.Add(p); }
 
@@ -333,6 +337,7 @@ namespace DuckLauncher2
             if (key == "saves") RefreshSaves();
             if (key == "logs") RefreshHistory();
             if (key == "trainer") RefreshTrainer();
+            if (key == "mods") RefreshMods();
             if (key == "advanced") RefreshEnvPreview();
         }
 
@@ -491,6 +496,11 @@ namespace DuckLauncher2
             }));
 
             cardVersion = Info(grid, 1, 1, Glyph.Rocket, "Versão do Larp");
+            updateButton = Ui.Btn("Atualizar", Glyph.Download, "BtnPrimary", (s, e) => OfferLarpUpdate(false));
+            updateButton.Padding = new Thickness(14, 0, 16, 0);
+            updateButton.Margin = new Thickness(0, 0, 8, 0);
+            updateButton.Visibility = Visibility.Collapsed;
+            cardVersion.Actions.Children.Add(updateButton);
             cardVersion.Actions.Children.Add(Ui.Btn("Verificar", Glyph.Refresh, "Btn", (s, e) => CheckUpdate(true)));
             cardVersion.Actions.Children.Add(Ui.Btn("Página de versões", null, "BtnGhost", (s, e) => Files.Open(latestUrl.Length > 0 ? latestUrl : "https://github.com/larpcity/larp/releases")));
 
@@ -620,27 +630,27 @@ namespace DuckLauncher2
             Task.Run(() =>
             {
                 string tag = "", url = "", error = null;
+                LarpUpdater.Release release = null;
                 try
                 {
-                    ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-                    using (var web = new WebClient())
-                    {
-                        web.Headers[HttpRequestHeader.UserAgent] = "DuckLauncher";
-                        string json = web.DownloadString("https://api.github.com/repos/larpcity/larp/releases/latest");
-                        var m = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
-                        if (m.Success) tag = m.Groups[1].Value;
-                        m = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/larpcity/larp/releases/tag/[^\"]+)\"");
-                        if (m.Success) url = m.Groups[1].Value;
-                    }
+                    release = LarpUpdater.Latest();
+                    tag = release.Tag;
+                    url = release.Page;
                 }
                 catch (Exception ex) { error = ex.Message; }
                 Dispatcher.BeginInvoke((Action)(() =>
                 {
-                    if (tag.Length > 0) { latestTag = tag; latestUrl = url; }
+                    if (tag.Length > 0) { latestTag = tag; latestUrl = url; latestRelease = release; }
                     RefreshHomeCards();
-                    if (!byHand) return;
+                    bool newer = error == null && LarpUpdater.Newer(release, larp);
+                    if (!byHand)
+                    {
+                        // a new version, not refused before: ask once (the card keeps the button either way)
+                        if (newer && cfg.Get("update_declined", "") != tag) OfferLarpUpdate(true);
+                        return;
+                    }
                     if (error != null) Toast("Não consegui consultar o GitHub: " + error, true);
-                    else if (LarpInstall.VersionOf(tag) > LarpInstall.VersionOf(larp.Version)) Toast("Há uma versão nova do Larp: " + tag + ".");
+                    else if (newer) OfferLarpUpdate(false);
                     else Toast("Você já está na versão mais recente (" + larp.Version + ").");
                 }));
             });
@@ -666,6 +676,7 @@ namespace DuckLauncher2
         void Poll()
         {
             if (settingsDoc.ChangedOnDisk() || menuDoc.ChangedOnDisk()) ReloadOptionsFromDisk();
+            if (updatePending && !session.Active) { updatePending = false; OfferLarpUpdate(true); }   // the update question that had to wait
             if (pages["home"].Visibility == Visibility.Visible) RefreshHomeCards();
         }
 
@@ -791,10 +802,15 @@ namespace DuckLauncher2
 
             // version
             cardVersion.Value.Text = larp.Valid ? larp.Name : "Larp não encontrado";
+            bool newerLarp = latestTag.Length > 0 && LarpInstall.VersionOf(latestTag) > LarpInstall.VersionOf(larp.Version);
+            updateButton.Visibility = newerLarp && latestRelease != null && latestRelease.Installable ? Visibility.Visible : Visibility.Collapsed;
+            updateButton.IsEnabled = !updating;
             if (latestTag.Length == 0) cardVersion.Note.Text = "Versões oficiais: github.com/larpcity/larp/releases";
-            else if (LarpInstall.VersionOf(latestTag) > LarpInstall.VersionOf(larp.Version))
+            else if (newerLarp)
             {
-                cardVersion.Note.Text = "Versão nova disponível: " + latestTag + ". Baixe o zip FULL na página de versões.";
+                cardVersion.Note.Text = updateButton.Visibility == Visibility.Visible
+                    ? "Versão nova disponível: " + latestTag + ". O launcher baixa, confere e instala, levando os seus saves."
+                    : "Versão nova disponível: " + latestTag + ". Baixe o zip FULL na página de versões.";
                 cardVersion.Glyph.Foreground = Ui.B("Warn");
             }
             else { cardVersion.Note.Text = "É a versão mais recente publicada (" + latestTag + ")."; cardVersion.Glyph.Foreground = Ui.B("Good"); }

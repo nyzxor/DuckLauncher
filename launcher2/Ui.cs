@@ -16,7 +16,7 @@ namespace DuckLauncher2
             Download = "", Upload = "", Search = "", Info = "", Warning = "", Check = "",
             Clock = "", History = "", Open = "", Add = "", Restore = "", Chip = "",
             Rocket = "", Bolt = "", Min = "", Max = "", Unmax = "", Close = "", Heart = "",
-            Import = "", Copy = "";
+            Import = "", Copy = "", Mods = "\uEA86", Globe = "\uE774";
     }
 
     static class Ui

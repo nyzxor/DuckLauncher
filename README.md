@@ -26,6 +26,8 @@ Se o Windows avisar que o editor é desconhecido, clique em **Mais informações
 - **LarpCity v1.2.4:** pacote oficial para Windows e NVIDIA.
 - **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle).
 - **Comunidade:** quantas pessoas estão com o launcher aberto agora (anônimo, dá para desligar) e o botão do Discord.
+- **Atualização do Larp:** quando sai versão oficial nova, o launcher pergunta e instala, levando os seus saves.
+- **Mods (modo desenvolvedor):** catálogo de mods, mods nativos do Larp, loader do openrage e ferramentas como o OpenVI.
 
 ## Requisitos
 

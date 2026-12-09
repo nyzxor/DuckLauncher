@@ -202,7 +202,7 @@ namespace DuckLauncher2
 
         // ---------------------------------------------------------------- Duck Trainer
 
-        CheckBox swTrainer;
+        CheckBox swTrainer, swVehicleSpawn;
         TextBlock trainerState, trainerFiles;
         Ellipse2 trainerDot;
         IniDoc trainerDoc;
@@ -243,8 +243,14 @@ namespace DuckLauncher2
             card.Margin = new Thickness(0, 0, 0, 14);
             col.Children.Add(card);
 
-            // the trainer's own settings file (the one its Settings page in game writes)
             StackPanel rows;
+            // what the trainer only reads when the game starts: sent by the launcher in the game's environment
+            col.Children.Add(Section("Ao abrir o jogo", Glyph.Play, out rows));
+            swVehicleSpawn = Ui.Switch(true, on => { cfg.Set("vehicle_spawn", on); RefreshEnvPreview(); });
+            rows.Children.Add(Ui.Row("Liberar o gerador de veículos",
+                "Sem isto, \"Gerar veículo\" e a prévia aparecem como BLOQUEADO no menu do trainer. Vale a partir da próxima abertura do jogo (SHVI_EXPERIMENTAL_VEHICLE=1).", swVehicleSpawn));
+
+            // the trainer's own settings file (the one its Settings page in game writes)
             col.Children.Add(Section("Opções do trainer  ·  duck_trainer.cfg", Glyph.Tune, out rows));
             TrainerChoice(rows, "language", "Idioma do menu", "", new[] { "0|English", "1|Português (BR)", "2|Español" }, "1");
             rows.Children.Add(Ui.Line());
@@ -303,6 +309,7 @@ namespace DuckLauncher2
             try { foreach (var load in trainerLoaders) load(); }
             finally { loadingOptions = false; }
             swTrainer.IsChecked = cfg.Flag("trainer", true);
+            swVehicleSpawn.IsChecked = cfg.Flag("vehicle_spawn", true);
             RefreshTrainerState();
         }
 
