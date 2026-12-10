@@ -128,6 +128,78 @@ namespace DuckLauncher2
                 }
             }
             finally { loadingOptions = false; }
+            MarkPreset();
+        }
+
+        // Which preset the files hold right now, if any: every line of it as written. Of two that fit, the one that
+        // says more. "Padrão do Larp" (no lines) fits only when every option of the page is at its default.
+        static string[] PresetHeld(IEnumerable<string[]> presets, Func<string, string, string> read)
+        {
+            string[] best = null;
+            foreach (var sets in presets)
+            {
+                var lines = sets ?? CuratedKeys.Select(k => k + "=").ToArray();
+                bool fits = lines.All(entry =>
+                {
+                    int eq = entry.IndexOf('='), slash = entry.IndexOf('/');
+                    string have = read(entry.Substring(0, slash), entry.Substring(slash + 1, eq - slash - 1));
+                    return have != null && string.Equals(have, entry.Substring(eq + 1), StringComparison.OrdinalIgnoreCase);
+                });
+                if (fits && sets != null && (best == null || sets.Length > best.Length)) best = sets;
+                if (fits && sets == null) return null;   // all at default: that is the default preset, whatever else fits
+            }
+            return best ?? NoPreset;
+        }
+        static readonly string[] NoPreset = new string[0];
+
+        // A new install starts on "Estável": once, and only where neither the frame rate nor the frame generation was
+        // ever chosen (so an install with the player's own settings, or one that came from an older Larp, is left as
+        // it is). Waits while a game is open: its settings are F10's then.
+        void DefaultPresetOnce()
+        {
+            if (cfg.Flag("preset_default", false) || !larp.Valid || session.Active) return;
+            Opt rate = Schema.Find("settings", "frame_rate"), generation = Schema.Find("settings", "frame_generation");
+            if (rate != null && generation != null && ReadOpt(rate).Length == 0 && ReadOpt(generation).Length == 0)
+            {
+                try
+                {
+                    foreach (var entry in PresetStable)
+                    {
+                        int eq = entry.IndexOf('='), slash = entry.IndexOf('/');
+                        var o = Schema.Find(entry.Substring(0, slash), entry.Substring(slash + 1, eq - slash - 1));
+                        if (o != null) StoreOpt(o, entry.Substring(eq + 1));
+                    }
+                    settingsDoc.Save();
+                    menuDoc.Save();
+                    Log.Write("primeira abertura: preset Estável aplicado (30 fps, sem geração de quadros)");
+                }
+                catch (Exception ex) { Log.Write("preset inicial não aplicado: " + ex.Message); return; }
+                RefreshOptions();
+            }
+            cfg.Set("preset_default", true);
+        }
+
+        sealed class PresetCard { public Border Card; public UIElement Mark; public string[] Sets; public bool On; }
+        readonly List<PresetCard> presetCards = new List<PresetCard>();
+
+        // The card of the preset in use is outlined and ticked; it stops being so when an option of it is changed
+        // (here or by F10 in the game).
+        void MarkPreset()
+        {
+            if (presetCards.Count == 0) return;
+            var held = PresetHeld(presetCards.Select(p => p.Sets), (store, key) =>
+            {
+                var o = Schema.Find(store, key);
+                return o == null ? null : ReadOpt(o);
+            });
+            foreach (var p in presetCards)
+            {
+                p.On = ReferenceEquals(p.Sets, held);
+                p.Card.BorderBrush = Ui.B(p.On ? "Pink" : "Edge");
+                p.Card.BorderThickness = new Thickness(p.On ? 2 : 1);
+                p.Card.Padding = new Thickness(p.On ? 14 : 15);   // the thicker edge does not move what is inside
+                p.Mark.Visibility = p.On ? Visibility.Visible : Visibility.Collapsed;
+            }
         }
 
         void ReloadOptionsFromDisk()
@@ -194,11 +266,18 @@ namespace DuckLauncher2
             col.Children.Add(panel);
 
             // presets
-            var presets = Ui.Columns("*", "*", "*");
+            var presets = Ui.Columns("*", "*");
+            presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             presets.Margin = new Thickness(-6, 0, -6, 14);
-            presets.Children.Add(Preset("Estável", "30 fps, sem geração de quadros", Glyph.Shield, new[] { "settings/frame_rate=30", "settings/frame_generation=off" }).At(0, 0));
-            presets.Children.Add(Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, new[] { "settings/frame_rate=30", "settings/upscaler=dlss", "settings/frame_generation=2x", "settings/frame_generator=dlss" }).At(0, 1));
-            presets.Children.Add(Preset("Padrão do Larp", "Devolve as opções desta página ao padrão", Glyph.Restore, null).At(0, 2));
+            presets.Children.Add(Preset("Estável", "30 fps, sem geração de quadros", Glyph.Shield, PresetStable).At(0, 0));
+            presets.Children.Add(Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, PresetSmooth).At(0, 1));
+            var top = Preset("RTX 5090  ·  Máximo", "4K com DLAA, 60 fps de base e geração de quadros 4x (até 240 fps), Reflex, texturas e streaming cheios. Para placas de ponta; a resolução e o streaming valem na próxima abertura.", Glyph.Chip, PresetTopCard);
+            top.Margin = new Thickness(6, 12, 6, 0);
+            presets.Children.Add(top.At(1, 0));
+            var back = Preset("Padrão do Larp", "Devolve as opções desta página ao padrão", Glyph.Restore, null);
+            back.Margin = new Thickness(6, 12, 6, 0);
+            presets.Children.Add(back.At(1, 1));
             panel.Children.Add(presets);
 
             StackPanel rows;
@@ -238,18 +317,43 @@ namespace DuckLauncher2
         };
 
         // `sets` null: every option of the Graphics page back to default (the console is left as it is).
+        // The presets: "store/key=value" (an empty value takes the line out of Larp's file, back to its default).
+        // Each one says the frame rate, the upscaler's render size and the frame generation, so going from one to
+        // another leaves nothing of the first behind (the resolution is the player's own, except in the top-card one).
+        static readonly string[] PresetStable = { "settings/frame_rate=30", "settings/frame_generation=off", "settings/upscaler_mode=" };
+        static readonly string[] PresetSmooth = { "settings/frame_rate=30", "settings/upscaler=dlss", "settings/upscaler_mode=", "settings/frame_generation=2x", "settings/frame_generator=dlss" };
+        // For a card with room to spare (an RTX 5090 sits under half its load at 30 fps): the card's time goes into a
+        // 4K picture rendered at full size (DLSS as anti-aliasing only), a 60 fps base, and three generated frames to
+        // each of the game's. The base of 60 is the processor's to hold; the rest is the card's.
+        static readonly string[] PresetTopCard =
+        {
+            "settings/resolution=3840x2160", "settings/frame_rate=60", "settings/upscaler=dlss", "settings/upscaler_mode=native",
+            "settings/frame_generation=4x", "settings/frame_generator=dlss", "settings/reflex=boost", "settings/texture_detail=full",
+            "menu/stream_budget=", "menu/card_budget=",
+        };
+
         Border Preset(string name, string what, string glyph, string[] sets)
         {
-            var body = Ui.Columns("auto", "*");
+            var body = Ui.Columns("auto", "*", "auto");
             var icon = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Background = Ui.B("Field"), Child = Ui.Icon(glyph, 17, "Orange") };
             ((TextBlock)icon.Child).HorizontalAlignment = HorizontalAlignment.Center;
             body.Children.Add(icon.At(0, 0));
             body.Children.Add(Ui.V(Ui.Text(name, 14.5, "Text", true), Ui.Text(what, 12, "Sub", false, true).M(0, 2, 0, 0)).M(13, 0, 0, 0).At(0, 1));
+            // shown on the preset in use (MarkPreset)
+            var mark = new Border
+            {
+                Background = Ui.B("Accent"), CornerRadius = new CornerRadius(11), Padding = new Thickness(9, 3, 10, 3), Margin = new Thickness(12, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed,
+                Child = Ui.H(Ui.Icon(Glyph.Check, 11, "Text"), Ui.Text("Em uso", 11.5, "Text", true).M(6, 0, 0, 0)),
+            };
+            body.Children.Add(mark.At(0, 2));
             var card = Ui.Card(body, 15);
             card.Margin = new Thickness(6, 0, 6, 0);
             card.Cursor = System.Windows.Input.Cursors.Hand;
+            var entry0 = new PresetCard { Card = card, Mark = mark, Sets = sets };
+            presetCards.Add(entry0);
             card.MouseEnter += (s, e) => card.BorderBrush = Ui.B("Pink");
-            card.MouseLeave += (s, e) => card.BorderBrush = Ui.B("Edge");
+            card.MouseLeave += (s, e) => card.BorderBrush = Ui.B(entry0.On ? "Pink" : "Edge");
             card.MouseLeftButtonUp += (s, e) =>
             {
                 var changes = new List<KeyValuePair<Opt, string>>();

@@ -7,7 +7,7 @@
 ;   /PORTS="<folder>"                        where Larp goes (default: %LOCALAPPDATA%\HZDuck\ports)
 
 #define AppName "Duck Launcher"
-#define AppVersion "2.1.3"
+#define AppVersion "2.1.4"
 #define LarpVersion "v1.3.0"
 #define GameExe "game_scarlett_master.exe"
 #define Run ".."

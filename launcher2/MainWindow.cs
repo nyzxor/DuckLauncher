@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.1.3";
+        public const string Version = "2.1.4";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -152,6 +152,7 @@ namespace DuckLauncher2
                 ShowPage(first == "mods" && ModsReady && !DevMode ? "home" : first);
                 RefreshEverything();
                 session.Adopt();
+                DefaultPresetOnce();
                 if (Array.IndexOf(args, "--play") >= 0 && !session.Active) Play();   // a shortcut straight into the game
                 CheckDriver();
                 if (cfg.Flag("check_updates", true)) CheckUpdate(false);

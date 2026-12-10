@@ -16,13 +16,13 @@
 
 ## Download
 
-**[Baixar o DuckLauncher-2.1.3-Setup.exe](../../releases/latest)**
+**[Baixar o DuckLauncher-2.1.4-Setup.exe](../../releases/latest)**
 
 Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e em **Executar assim mesmo**.
 
 ## O que vem
 
-- **Duck Launcher:** botão JOGAR, opções gráficas em português e backup dos saves.
+- **Duck Launcher:** botão JOGAR, opções gráficas em português com presets (Estável, Fluido, RTX 5090 · Máximo) e backup dos saves. Uma instalação nova começa no Estável.
 - **LarpCity v1.3.0:** pacote oficial para Windows e NVIDIA.
 - **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle), com o gerador de veículos liberado.
 - **Comunidade:** quantas pessoas estão com o launcher aberto agora (anônimo, dá para desligar) e o botão do Discord.
