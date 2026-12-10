@@ -29,6 +29,24 @@ Se o Windows avisar que o editor é desconhecido, clique em **Mais informações
 - **Atualização do Larp:** quando sai versão oficial nova, aparece o botão **Atualizar**: um clique baixa, confere e instala, levando os seus saves.
 - **Mods:** em breve.
 
+## Desempenho medido
+
+Números de dois PCs reais, com o LarpCity v1.3.0. "Base" é o que o jogo roda de fato; a geração de quadros multiplica isso na tela.
+
+| PC | Configuração | Resultado |
+| --- | --- | --- |
+| **RTX 5090** + Ryzen 9 9950X3D | Preset **RTX 5090 · Máximo**: 4K com DLAA, base 60, geração de quadros 4x | **237 fps** numa cena do jogo, placa em 58% de uso, 18,5 GB de memória de vídeo |
+| **RTX 5070 Ti** + Ryzen 7 7800X3D | 1440p com DLSS, limite de 60, geração de quadros 3x | Base de **30 a 36 fps** no mundo aberto (não chega aos 60), 10 a 11 GB de memória de vídeo |
+| **RTX 5070 Ti** + Ryzen 7 7800X3D | 4K com DLAA, geração de quadros 2x | Base de **16 fps**, memória de vídeo quase cheia (14 de 15 GB): pesado demais para essa placa |
+
+O que tirar disso:
+
+- **RTX 5090:** o preset RTX 5090 · Máximo funciona e ainda sobra placa. **Não use geração de quadros 6x:** nessa placa o jogo quebrou e não abriu mais. O 4x é o maior valor confirmado.
+- **RTX 5070 Ti:** fique na base de 30 (presets **Estável** ou **Fluido**) e na resolução do seu monitor. Em 4K com DLAA a placa não aguenta.
+- **Em qualquer placa:** renderizar acima da resolução do monitor só gasta placa, e quadros além da taxa do monitor (60 Hz, 144 Hz...) não aparecem.
+
+Os números da 5090 são do MSI Afterburner de quem testou; os da 5070 Ti, dos logs do Larp (duas sessões em 1440p, uma delas de quase duas horas, e cerca de um minuto em 4K).
+
 ## Requisitos
 
 Windows 10 ou 11 de 64 bits, placa NVIDIA e de 27 a 48 GB somando RAM e arquivo de paginação.
