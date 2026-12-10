@@ -37,8 +37,8 @@ Números de dois PCs reais, com o LarpCity v1.3.0. "Base" é o que o jogo roda d
 | --- | --- | --- |
 | **RTX 5090** + Ryzen 9 9950X3D | Preset **RTX 5090 · Máximo**: 4K com DLAA, base 60, geração de quadros 4x | **237 fps** numa cena do jogo, placa em 58% de uso, 18,5 GB de memória de vídeo |
 | **RTX 5070 Ti** + Ryzen 7 7800X3D | 1440p com DLSS, limite de 60, geração de quadros 3x | Base de **30 a 36 fps** no mundo aberto (não chega aos 60), 10 a 11 GB de memória de vídeo |
-| **RX 9060 XT** + Ryzen 7 5800X3D | Não informada | **31 a 40 fps** |
-| **RX 9060 XT** + Core i5-14400F | Não informada | **28 a 30 fps** |
+| **RX 9060 XT** + Ryzen 7 5800X3D | 1080p, geração de quadros da AMD (com boost) | **31 a 40 fps**, quase 80% da memória em uso |
+| **RX 9060 XT** + Core i5-14400F | 1080p, geração de quadros da AMD (com boost) | **28 a 30 fps**, quase 80% da memória em uso |
 
 **Quer o seu PC nesta tabela?** Mande a sua medição no nosso [Discord](https://discord.gg/kBSg7JMFTP): placa, processador, as opções que usou e os fps.
 
