@@ -16,15 +16,15 @@
 
 ## Download
 
-**[Baixar o DuckLauncher-2.1.1-Setup.exe](../../releases/latest)**
+**[Baixar o DuckLauncher-2.1.3-Setup.exe](../../releases/latest)**
 
 Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e em **Executar assim mesmo**.
 
 ## O que vem
 
 - **Duck Launcher:** botão JOGAR, opções gráficas em português e backup dos saves.
-- **LarpCity:** pacote oficial para Windows e NVIDIA (v1.3.0 no instalador mais novo).
-- **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle).
+- **LarpCity v1.3.0:** pacote oficial para Windows e NVIDIA.
+- **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle), com o gerador de veículos liberado.
 - **Comunidade:** quantas pessoas estão com o launcher aberto agora (anônimo, dá para desligar) e o botão do Discord.
 - **Atualização do Larp:** quando sai versão oficial nova, aparece o botão **Atualizar**: um clique baixa, confere e instala, levando os seus saves.
 - **Mods:** em breve.
@@ -39,6 +39,8 @@ Windows 10 ou 11 de 64 bits, placa NVIDIA e de 27 a 48 GB somando RAM e arquivo 
 2. Conclua e clique em **JOGAR**.
 
 Na primeira abertura o Larp compila os shaders, o que pode levar até uma hora. Depois disso o jogo abre rápido.
+
+Já tem uma versão anterior? Instale por cima: opções, backups e saves continuam, e o launcher oferece levar os seus saves para o LarpCity novo.
 
 ## Comunidade
 
