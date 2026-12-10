@@ -54,15 +54,18 @@ try {
         $cfg = [Activator]::CreateInstance($cfgType, $true); $d = $map.GetValue($cfg); foreach ($k in $values.Keys) { $d[$k] = $values[$k] }
         $r = @{}; foreach ($kv in $build.Invoke($null, @($cfg, $larp))) { $r[$kv.Key] = $kv.Value }; $r
     }
+    # while the Mods page is "Em breve" (MainWindow.ModsPageReady false), none of its switches reaches the game
+    $ready = [bool]$asm.GetType('DuckLauncher2.MainWindow').GetProperty('ModsPageReady', $flags).GetValue($null, $null)
+    "pagina de mods pronta: $ready"
     $e = Env @{ game = $game }
     Check (-not $e.ContainsKey('LARP_NO_MODS') -and -not $e.ContainsKey('DUCK_DEV') -and -not $e.ContainsKey('OPENRAGE_GAME_DIR')) 'padrao: nada de mods nem de dev no ambiente'
-    Check ((Env @{ mods = '0'; game = $game })['LARP_NO_MODS'] -eq '1') 'mods desligados: LARP_NO_MODS=1'
+    Check ((Env @{ mods = '0'; game = $game }).ContainsKey('LARP_NO_MODS') -eq $ready) 'mods desligados: LARP_NO_MODS=1 so com a pagina pronta'
     Check (-not (Env @{ duck_dev = '1' }).ContainsKey('DUCK_DEV')) 'servidor de dev sem o modo dev: nao vai'
-    Check ((Env @{ duck_dev = '1'; dev_mode = '1' })['DUCK_DEV'] -eq '1') 'modo dev + servidor de dev: DUCK_DEV=1'
+    Check ((Env @{ duck_dev = '1'; dev_mode = '1' }).ContainsKey('DUCK_DEV') -eq $ready) 'modo dev + servidor de dev: DUCK_DEV=1 so com a pagina pronta'
     Check (-not (Env @{ duck_dev = '1'; dev_mode = '1'; trainer = '0' }).ContainsKey('DUCK_DEV')) 'sem trainer nao ha servidor de dev'
     Set-Content "$root\mods\or_loader.dll" 'loader'
     Check ((Env @{ game = $game })['OPENRAGE_GAME_DIR'] -eq $game) 'com o loader: OPENRAGE_GAME_DIR aponta para o jogo'
-    Check (-not (Env @{ game = $game; mods = '0' }).ContainsKey('OPENRAGE_GAME_DIR')) 'mods desligados: sem OPENRAGE_GAME_DIR'
+    Check ((Env @{ game = $game; mods = '0' }).ContainsKey('OPENRAGE_GAME_DIR') -eq (-not $ready)) 'mods desligados: sem OPENRAGE_GAME_DIR (com a pagina pronta)'
     Rename-Item "$root\mods\or_loader.dll" 'or_loader.dll.off'
     Check (-not (Env @{ game = $game }).ContainsKey('OPENRAGE_GAME_DIR')) 'loader desligado nao conta'
     Remove-Item "$root\mods\or_loader.dll.off"

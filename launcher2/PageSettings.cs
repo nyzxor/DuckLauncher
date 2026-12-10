@@ -323,7 +323,8 @@ namespace DuckLauncher2
             join.Padding = new Thickness(16, 0, 18, 0);
             rows.Children.Add(Ui.Row("Discord do Duck Launcher", "Novidades, ajuda e a comunidade: " + OnlineCounter.Discord.Replace("https://", "") + ".", join));
 
-            start.Children.Add(Section("Desenvolvedor", Glyph.Mods, out rows));
+            var devSection = Section("Desenvolvedor", Glyph.Mods, out rows);
+            if (ModsReady) start.Children.Add(devSection);   // the switch only shows the Mods page, which is "Em breve" for now
             swDev = Ui.Switch(false, on => { cfg.Set("dev_mode", on); RefreshDevMode(); RefreshEnvPreview(); });
             rows.Children.Add(Ui.Row("Modo desenvolvedor", "Mostra a aba Mods na barra lateral: catálogo de mods, mods nativos do Larp (DLL e ASI), o loader de mods de arquivos do openrage, o OpenVI e outras ferramentas, e o servidor de dev do trainer.", swDev));
 

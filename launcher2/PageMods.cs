@@ -208,9 +208,42 @@ namespace DuckLauncher2
         const string ModsSite = "https://portwatch-vi.xyz/mods";
         const string ToolsList = "https://github.com/Ahmet-Dedeler/awesome-gta6-reverse-engineering";
         static string OpenViExe { get { return Path.Combine(Paths.Local, @"OpenVI\openvi.exe"); } }
-        bool DevMode { get { return cfg.Flag("dev_mode", false); } }
+        bool DevMode { get { return ModsReady && cfg.Flag("dev_mode", false); } }
+
+        // The Mods page is written but not yet tried in game: until it is, the tab shows "Em breve" to everyone and
+        // none of its controls exist. Set to true to bring the page back (then it is developer mode only again).
+        static readonly bool ModsReady = false;
+        public static bool ModsPageReady { get { return ModsReady; } }
 
         FrameworkElement BuildMods()
+        {
+            return ModsReady ? BuildModsPage() : BuildModsSoon();
+        }
+
+        FrameworkElement BuildModsSoon()
+        {
+            StackPanel col;
+            var page = Ui.Page(out col);
+            col.Children.Add(Header("Mods", "Mods para o jogo, direto pelo launcher."));
+            var icon = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(18), Background = Ui.B("Accent"), HorizontalAlignment = HorizontalAlignment.Center, Child = Ui.Icon(Glyph.Mods, 26, "Text") };
+            ((TextBlock)icon.Child).HorizontalAlignment = HorizontalAlignment.Center;
+            var title = Ui.Title("Em breve", 26);
+            title.HorizontalAlignment = HorizontalAlignment.Center;
+            var text = Ui.Text("A aba de mods ainda está em testes e chega numa próxima versão: catálogo de mods, instalação com um clique e as ferramentas para criar os seus.", 13.5, "Sub", false, true);
+            text.TextAlignment = TextAlignment.Center;
+            text.MaxWidth = 520;
+            text.HorizontalAlignment = HorizontalAlignment.Center;
+            var discord = Ui.DiscordButton("Acompanhar as novidades no Discord", (s, e) => OpenDiscord());
+            discord.Height = 40;
+            discord.Padding = new Thickness(18, 0, 20, 0);
+            discord.HorizontalAlignment = HorizontalAlignment.Center;
+            var card = Ui.Card(Ui.V(icon, title.M(0, 18, 0, 0), text.M(0, 10, 0, 0), discord.M(0, 22, 0, 0)), 44);
+            card.Margin = new Thickness(0, 10, 0, 0);
+            col.Children.Add(card);
+            return page;
+        }
+
+        FrameworkElement BuildModsPage()
         {
             StackPanel col, rows;
             var page = Ui.Page(out col);
@@ -312,8 +345,9 @@ namespace DuckLauncher2
         {
             RadioButton nav;
             if (!navButtons.TryGetValue("mods", out nav)) return;
-            nav.Visibility = DevMode ? Visibility.Visible : Visibility.Collapsed;
-            if (!DevMode && pages["mods"].Visibility == Visibility.Visible) ShowPage("home");
+            bool show = !ModsReady || DevMode;   // "Em breve" is for everyone; the real page, for developer mode
+            nav.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            if (!show && pages["mods"].Visibility == Visibility.Visible) ShowPage("home");
         }
 
         void RefreshMods()

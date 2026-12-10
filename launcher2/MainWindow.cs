@@ -149,7 +149,7 @@ namespace DuckLauncher2
                 int at = Array.IndexOf(args, "--page");
                 RefreshDevMode();
                 string first = at >= 0 && at + 1 < args.Length && pages.ContainsKey(args[at + 1]) ? args[at + 1] : "home";
-                ShowPage(first == "mods" && !DevMode ? "home" : first);
+                ShowPage(first == "mods" && ModsReady && !DevMode ? "home" : first);
                 RefreshEverything();
                 session.Adopt();
                 if (Array.IndexOf(args, "--play") >= 0 && !session.Active) Play();   // a shortcut straight into the game
