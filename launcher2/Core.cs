@@ -331,7 +331,16 @@ namespace DuckLauncher2
                 return version;
             }
         }
-        public string Name { get { return "LarpCity " + (Version.Length > 0 ? Version : "(versão desconhecida)"); } }
+        // The AMD Radeon package (its BUILD.txt says "v1.3.0-amd"); otherwise the NVIDIA one.
+        public bool Amd { get { return Version.IndexOf("amd", StringComparison.OrdinalIgnoreCase) >= 0; } }
+        public string Name
+        {
+            get
+            {
+                if (Version.Length == 0) return "LarpCity (versão desconhecida)";
+                return Amd ? "LarpCity " + Regex.Replace(Version, "-?amd", "", RegexOptions.IgnoreCase) + "  ·  AMD" : "LarpCity " + Version;
+            }
+        }
 
         // The newest package under %LOCALAPPDATA%\HZDuck\ports.
         public static string Detect()
@@ -342,6 +351,7 @@ namespace DuckLauncher2
                 return Directory.GetDirectories(Paths.Ports)
                     .Where(d => File.Exists(Path.Combine(d, @"bin\larp.exe")))
                     .OrderByDescending(d => VersionOf(new LarpInstall(d).Version))
+                    .ThenByDescending(d => new LarpInstall(d).Amd == (Gpu.Best.Vendor == "amd"))   // of two of a version, the one for this PC's card
                     .FirstOrDefault() ?? "";
             }
             catch { return ""; }

@@ -8,10 +8,13 @@ O QUE VAI SER INSTALADO
       Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
       opções do F10, guarda e restaura saves e carrega o Duck Trainer.
 
-  LarpCity v1.3.0 (Windows / NVIDIA, pacote FULL oficial)
-      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.0.
-      Se já existir um Larp 1.3.0 ali, os saves, as opções e o cache de
-      shaders dele ficam como estão.
+  LarpCity v1.3.0 (pacote FULL oficial)
+      O instalador lê a sua placa de vídeo e instala o pacote dela:
+      NVIDIA GeForce (DLSS) ou AMD Radeon (FSR). Dá para trocar na
+      página "Seu PC".
+      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.0 (NVIDIA) ou
+      larp-v1.3.0-amd (AMD). Se já existir um Larp 1.3.0 ali, os saves,
+      as opções e o cache de shaders dele ficam como estão.
 
   Duck Trainer
       Menu do F4 (LB + RB no controle).
@@ -25,7 +28,7 @@ O QUE NÃO VEM JUNTO
 
 REQUISITOS
 
-  Windows 10 ou 11 de 64 bits, placa NVIDIA com driver recente e bastante
+  Windows 10 ou 11 de 64 bits, placa NVIDIA ou AMD Radeon com driver recente e bastante
   memória (o jogo usa de 27 a 48 GB somando RAM e arquivo de paginação).
 
 
@@ -43,8 +46,9 @@ COMUNIDADE E CONTADOR DE ONLINE
 CRÉDITOS E LICENÇAS
 
   LarpCity (larp)        GPL-3.0     https://github.com/larpcity/larp
-      Binário oficial sem alterações, commit
-      f2d29fea48a920b608c2e750d25ebfe06e0288c2. O código-fonte está no
+      Binários oficiais sem alterações: commit
+      f2d29fea48a920b608c2e750d25ebfe06e0288c2 (NVIDIA) e
+      5abf5e339654a07935ed4b27d3a696c1d3f61f0c (AMD). O código-fonte está no
       endereço acima.
   ScriptHook VI          runtime de scripts nativos usado pelo trainer
   MinHook                BSD-2-Clause (Tsuda Kageyu)

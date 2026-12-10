@@ -12,7 +12,7 @@ Set-Content "$old\bin\larp.exe" 'old'; Set-Content "$old\BUILD.txt" 'LarpCity v1
 Set-Content "$new\bin\larp.exe" 'new'; Set-Content "$new\BUILD.txt" 'LarpCity v9.9.9 - Windows NVIDIA (FULL)'
 Copy-Item "$env:LOCALAPPDATA\HZDuck\ports\larp-v1.3.0\bin\update-from-old-folder.ps1" "$new\bin\"
 $json='{"tag_name":"v9.9.9","assets":[{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/2","name":"larp-v9.9.9-windows-FULL.zip","size":7,"digest":"sha256:'+('b'*64)+'","browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip"}]}'
-$r=$upd.GetMethod('Parse',$flags).Invoke($null,[object[]]@($json))
+$r=$upd.GetMethod('Parse',$flags).Invoke($null,[object[]]@($json, $false))
 $larp=[Activator]::CreateInstance($larpType,$flags,$null,@($old),$null)
 $steps=New-Object Collections.Generic.List[string]; $progress=[Action[string,double]]{ param($a,$b) $steps.Add($a) }
 function Install { try { $upd.GetMethod('Install',$flags).Invoke($null,@($r,$larp,$progress)) } catch { throw $_.Exception.GetBaseException() } }

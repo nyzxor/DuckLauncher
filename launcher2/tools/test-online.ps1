@@ -67,7 +67,7 @@ public static class OnlineTests {
     }
 }}
 '@
-$code = (Get-Content -Raw (Join-Path $src 'Core.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Online.cs')) + "`n" + $harness
+$code = (Get-Content -Raw (Join-Path $src 'Core.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Gpu.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Online.cs')) + "`n" + $harness
 $usings = [regex]::Matches($code, '(?m)^using [\w.]+;\s*$') | ForEach-Object { $_.Value.Trim() } | Sort-Object -Unique
 $code = ($usings -join "`n") + "`n" + [regex]::Replace($code, '(?m)^using [\w.]+;[ \t]*\r?\n', '')
 $code = $code.Replace('sealed class', 'public sealed class').Replace("`n    static class", "`n    public static class")

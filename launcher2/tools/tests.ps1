@@ -1,4 +1,4 @@
-﻿# Checks of the launcher's file code (Core.cs, Saves.cs) on throwaway folders: Larp's ini files and save backups.
+# Checks of the launcher's file code (Core.cs, Saves.cs) on throwaway folders: Larp's ini files and save backups.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\tests.ps1
 $ErrorActionPreference = 'Stop'
 $src = Split-Path -Parent $PSScriptRoot
@@ -90,7 +90,7 @@ public static class Tests {
     }
 }}
 '@
-$code = (Get-Content -Raw (Join-Path $src 'Core.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Saves.cs')) + "`n" + $harness
+$code = (Get-Content -Raw (Join-Path $src 'Core.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Gpu.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Saves.cs')) + "`n" + $harness
 # one file, so the `using` lines of each part come first
 $usings = [regex]::Matches($code, '(?m)^using [\w.]+;\s*$') | ForEach-Object { $_.Value.Trim() } | Sort-Object -Unique
 $code = ($usings -join "`n") + "`n" + [regex]::Replace($code, '(?m)^using [\w.]+;[ \t]*\r?\n', '')

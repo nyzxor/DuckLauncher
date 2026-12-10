@@ -6,31 +6,36 @@
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $run = Split-Path -Parent $here
-$zip = Join-Path $here 'vendor\larp-v1.3.0-windows-FULL.zip'
-$zipHash = '4B8E5AA91FEB90FF199679624EFEF402DC9864D11773533FC7D075D734873BE7'
-$exeHash = '486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C'
 $iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup nao encontrado' }
 
-# 1. Larp
-$larp = Join-Path $here 'stage\larp'
-$exe = Join-Path $larp 'Larp\bin\larp.exe'
-if (-not (Test-Path $exe) -or (Get-FileHash $exe).Hash -ne $exeHash) {
+# 1. Larp: the two official packages of the release, each held to its SHA-256 (the zip's, and larp.exe's as its
+#    BUILD.txt gives it). Downloaded to vendor\ when not there (about 128 MB each).
+$release = 'v1.3.0'
+$packages = @(
+    @{ Name = 'NVIDIA'; Zip = "larp-$release-windows-FULL.zip"; Stage = 'stage\larp'
+       ZipHash = '4B8E5AA91FEB90FF199679624EFEF402DC9864D11773533FC7D075D734873BE7'; ExeHash = '486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C' },
+    @{ Name = 'AMD'; Zip = "larp-$release-amd-windows-amd-FULL.zip"; Stage = 'stage\larp-amd'
+       ZipHash = 'E767D83F171E1FBBE5526382F6FC766B973D24FCB01E4C45D59FA1BDEA256F73'; ExeHash = '31DC46A7A7C46732B7B8BCA0A7E2EFE91008FC9C763ECA566B15E85564D41E4B' }
+)
+foreach ($p in $packages) {
+    $zip = Join-Path $here ('vendor\' + $p.Zip)
+    $larp = Join-Path $here $p.Stage
+    $exe = Join-Path $larp 'Larp\bin\larp.exe'
+    if ((Test-Path $exe) -and (Get-FileHash $exe).Hash -eq $p.ExeHash) { continue }
     if (-not (Test-Path $zip)) {
-        # the official package, straight from LarpCity's release (about 128 MB); its SHA-256 is checked below
-        'baixando o LarpCity v1.3.0...'
+        "baixando o LarpCity $release ($($p.Name))..."
         New-Item -ItemType Directory (Split-Path $zip) -Force | Out-Null
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest 'https://github.com/larpcity/larp/releases/download/v1.3.0/larp-v1.3.0-windows-FULL.zip' -OutFile "$zip.part" -UseBasicParsing
+        Invoke-WebRequest "https://github.com/larpcity/larp/releases/download/$release/$($p.Zip)" -OutFile "$zip.part" -UseBasicParsing
         Move-Item "$zip.part" $zip -Force
     }
-    if ((Get-FileHash $zip).Hash -ne $zipHash) { throw 'o zip do Larp nao e o oficial (SHA-256 diferente)' }
+    if ((Get-FileHash $zip).Hash -ne $p.ZipHash) { throw "o zip do Larp ($($p.Name)) nao e o oficial (SHA-256 diferente)" }
     if (Test-Path $larp) { Remove-Item $larp -Recurse -Force }
     Expand-Archive -LiteralPath $zip -DestinationPath $larp
-    if ((Get-FileHash $exe).Hash -ne $exeHash) { throw 'larp.exe diferente do oficial' }
+    if ((Get-FileHash $exe).Hash -ne $p.ExeHash) { throw "larp.exe ($($p.Name)) diferente do oficial" }
 }
-
 # 2. trainer
 $from = Join-Path $run 'profile\shvi'
 $shvi = Join-Path $here 'stage\shvi'

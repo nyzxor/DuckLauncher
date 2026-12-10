@@ -36,12 +36,15 @@ namespace DuckLauncher2
         {
             public string Tag = "", Page = "", ZipName = "", ZipUrl = "", Sha256 = "";
             public long Size;
+            public bool Amd;   // the AMD Radeon package of the release; else the NVIDIA one
+            // The folder a release is installed to, beside the current one.
+            public string FolderName { get { return "larp-" + Tag + (Amd ? "-amd" : ""); } }
             // The package can be installed by the launcher: it has the zip, and a checksum to hold it to.
             public bool Installable { get { return ZipUrl.Length > 0 && Sha256.Length == 64 && Size > 0; } }
         }
 
         // The latest release, read from GitHub's API. Throws when GitHub cannot be reached.
-        public static Release Latest()
+        public static Release Latest(bool amd)
         {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             string json;
@@ -51,19 +54,20 @@ namespace DuckLauncher2
                 web.Encoding = Encoding.UTF8;
                 json = web.DownloadString("https://api.github.com/repos/" + Repo + "/releases/latest");
             }
-            return Parse(json);
+            return Parse(json, amd);
         }
 
-        public static Release Parse(string json)
+        public static Release Parse(string json, bool amd)
         {
-            var r = new Release();
+            var r = new Release { Amd = amd };
             var m = Regex.Match(json, "\"tag_name\"\\s*:\\s*\"([^\"]+)\"");
             if (m.Success) r.Tag = m.Groups[1].Value;
             m = Regex.Match(json, "\"html_url\"\\s*:\\s*\"(https://github\\.com/" + Regex.Escape(Repo) + "/releases/tag/[^\"]+)\"");
             if (m.Success) r.Page = m.Groups[1].Value;
             if (r.Tag.Length == 0 || !Regex.IsMatch(r.Tag, @"^v\d+(\.\d+){1,3}$")) return r;   // a tag the launcher does not know how to name a folder for
-            // one asset: the Windows NVIDIA FULL zip, by its exact name (not the AMD, Linux or UPDATE ones)
-            string name = "larp-" + r.Tag + "-windows-FULL.zip";
+            // one asset: the Windows FULL zip of the package asked for (NVIDIA or AMD), by its exact name (not the
+            // other card's, the Linux or the UPDATE ones)
+            string name = amd ? "larp-" + r.Tag + "-amd-windows-amd-FULL.zip" : "larp-" + r.Tag + "-windows-FULL.zip";
             foreach (var chunk in Regex.Split(json, "\\{\\s*\"url\"\\s*:\\s*\"https://api\\.github\\.com/repos/[^\"]+/releases/assets/"))
             {
                 if (!Regex.IsMatch(chunk, "\"name\"\\s*:\\s*\"" + Regex.Escape(name) + "\"")) continue;
@@ -98,11 +102,11 @@ namespace DuckLauncher2
         {
             if (!r.Installable) throw new Exception("este release não traz o zip do Windows com SHA-256 publicado");
             string parent = old.Valid ? Path.GetDirectoryName(old.Folder) : Paths.Ports;
-            string target = Path.Combine(parent, "larp-" + r.Tag);
+            string target = Path.Combine(parent, r.FolderName);
             // The version already unpacked there (the Duck Launcher installer brings the newest Larp with it): used as
             // it is, and the player's things are brought over only when it has no saves of its own.
             var there = new LarpInstall(target);
-            bool reuse = there.Valid && LarpInstall.VersionOf(there.Version) == LarpInstall.VersionOf(r.Tag);
+            bool reuse = there.Valid && LarpInstall.VersionOf(there.Version) == LarpInstall.VersionOf(r.Tag) && there.Amd == r.Amd;
             if (Directory.Exists(target) && !reuse) throw new Exception("já existe a pasta " + target + ", e ela não é o Larp " + r.Tag + ". Renomeie-a ou escolha outra em Início > Pastas > Larp...");
             if (reuse)
             {

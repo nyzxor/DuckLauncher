@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.1.4";
+        public const string Version = "2.2.0";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -485,7 +485,7 @@ namespace DuckLauncher2
             cardTrainer.Actions.Children.Add(homeTrainerSwitch);
             cardTrainer.Actions.Children.Add(Ui.Text("Carregar ao abrir o jogo", 12.5, "Sub").M(10, 0, 0, 0));
 
-            cardDriver = Info(grid, 0, 2, Glyph.Chip, "Driver NVIDIA");
+            cardDriver = Info(grid, 0, 2, Glyph.Chip, "Placa de vídeo");
             driverFix = Ui.Btn("Corrigir (administrador)", Glyph.Shield, "Btn", (s, e) => FixDriver());
             cardDriver.Actions.Children.Add(driverFix);
 
@@ -595,6 +595,7 @@ namespace DuckLauncher2
         void CheckDriver()
         {
             if (!larp.Valid) return;
+            if (larp.Amd) { heapState = "amd"; RefreshHomeCards(); return; }   // nv-profile is the NVIDIA driver's: nothing to check
             var install = larp;
             Task.Run(() =>
             {
@@ -635,7 +636,7 @@ namespace DuckLauncher2
                 LarpUpdater.Release release = null;
                 try
                 {
-                    release = LarpUpdater.Latest();
+                    release = LarpUpdater.Latest(larp.Amd);   // the same package as the one in use: NVIDIA or AMD
                     tag = release.Tag;
                     url = release.Page;
                 }
@@ -757,24 +758,35 @@ namespace DuckLauncher2
             else if (want) { cardTrainer.Value.Text = "Ligado"; cardTrainer.Note.Text = "Entra sozinho quando o jogo chega ao menu. F4 no teclado; LB + RB no controle."; }
             else { cardTrainer.Value.Text = "Desligado"; cardTrainer.Note.Text = "O jogo abre sem o trainer."; }
 
-            // driver
+            // the card, and for NVIDIA its driver's shader heap
+            var gpu = Gpu.Best;
+            string gpuLine = gpu.Name.Length > 0 ? gpu.Name + (gpu.VramMb >= 1024 ? "  ·  " + (gpu.VramMb / 1024.0).ToString("0.#") + " GB" : "") : "";
+            // the wrong package for the card: it starts, but without what was made for that card
+            bool wrongPackage = larp.Valid && gpu.Dedicated && larp.Amd != (gpu.Vendor == "amd");
+            string wrongNote = wrongPackage ? "\nEste é o pacote " + (larp.Amd ? "AMD" : "NVIDIA") + " do LarpCity, e a placa é " + (gpu.Vendor == "amd" ? "AMD" : "NVIDIA") + ": rode o instalador do Duck Launcher de novo para trocar." : "";
             driverFix.Visibility = heapState == "low" ? Visibility.Visible : Visibility.Collapsed;
-            if (heapState.StartsWith("ok"))
+            if (larp.Valid && larp.Amd)
+            {
+                cardDriver.Value.Text = gpu.Vendor == "amd" && gpuLine.Length > 0 ? gpuLine : "Pacote AMD do LarpCity";
+                cardDriver.Note.Text = "Pacote AMD Radeon do LarpCity em uso (FSR para ampliar e gerar quadros). Não há ajuste de driver a fazer." + wrongNote;
+                cardDriver.Glyph.Foreground = Ui.B(wrongPackage ? "Warn" : "Good");
+            }
+            else if (heapState.StartsWith("ok"))
             {
                 cardDriver.Value.Text = "Heap de shaders: " + heapState.Substring(3) + " MiB";
-                cardDriver.Note.Text = "Perfil do larp.exe no driver configurado. Uma atualização do driver pode desfazer; o launcher confere a cada abertura.";
-                cardDriver.Glyph.Foreground = Ui.B("Good");
+                cardDriver.Note.Text = (gpuLine.Length > 0 ? gpuLine + "\n" : "") + "Perfil do larp.exe no driver configurado; o launcher confere a cada abertura." + wrongNote;
+                cardDriver.Glyph.Foreground = Ui.B(wrongPackage ? "Warn" : "Good");
             }
             else if (heapState == "low")
             {
                 cardDriver.Value.Text = "Heap de shaders no padrão (512 MiB)";
-                cardDriver.Note.Text = "O próprio Larp avisa que esse limite pode causar a queda 0x887A0005. A correção cria um perfil de 2048 MiB.";
+                cardDriver.Note.Text = (gpuLine.Length > 0 ? gpuLine + "\n" : "") + "O próprio Larp avisa que esse limite pode causar a queda 0x887A0005. A correção cria um perfil de 2048 MiB." + wrongNote;
                 cardDriver.Glyph.Foreground = Ui.B("Warn");
             }
             else
             {
                 cardDriver.Value.Text = heapState.Length == 0 ? "Conferindo..." : "Não consegui conferir";
-                cardDriver.Note.Text = heapState.Length == 0 ? "" : "O larp.exe nv-profile não respondeu como esperado (veja o Registro).";
+                cardDriver.Note.Text = (gpuLine.Length > 0 ? gpuLine + "\n" : "") + (heapState.Length == 0 ? "" : "O larp.exe nv-profile não respondeu como esperado (veja o Registro).") + wrongNote;
                 cardDriver.Glyph.Foreground = Ui.B("Sub");
             }
 

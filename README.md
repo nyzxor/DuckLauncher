@@ -18,6 +18,8 @@
 
 **[Baixar o DuckLauncher-2.1.4-Setup.exe](../../releases/latest)**
 
+**Tem placa AMD Radeon?** Use a [beta 2.2.0](../../releases/tag/v2.2.0-beta): o instalador lê a sua placa, instala o pacote NVIDIA ou AMD do LarpCity e diz como o jogo deve rodar no seu PC. Ela ainda não foi testada em jogo numa placa AMD; conte como foi no [Discord](https://discord.gg/kBSg7JMFTP).
+
 Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e em **Executar assim mesmo**.
 
 ## O que vem
@@ -52,7 +54,7 @@ Os números da 5090 são do MSI Afterburner de quem testou; os da 5070 Ti, dos l
 
 ## Requisitos
 
-Windows 10 ou 11 de 64 bits, placa NVIDIA e de 27 a 48 GB somando RAM e arquivo de paginação.
+Windows 10 ou 11 de 64 bits, placa NVIDIA (ou AMD Radeon, na beta 2.2.0) e de 27 a 48 GB somando RAM e arquivo de paginação.
 
 ## Como instalar
 

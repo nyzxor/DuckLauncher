@@ -7,11 +7,12 @@
 ;   /PORTS="<folder>"                        where Larp goes (default: %LOCALAPPDATA%\HZDuck\ports)
 
 #define AppName "Duck Launcher"
-#define AppVersion "2.1.4"
+#define AppVersion "2.2.0"
 #define LarpVersion "v1.3.0"
 #define GameExe "game_scarlett_master.exe"
 #define Run ".."
 #define Larp "stage\larp\Larp"
+#define LarpAmd "stage\larp-amd\Larp"
 #define ThirdParty "..\licencas"
 
 [Setup]
@@ -46,6 +47,10 @@ UninstallDisplayIcon={app}\DuckLauncher.exe
 UninstallDisplayName={#AppName} {#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
+; the two Larp packages are nearly the same files: a dictionary that spans one of them (about 235 MB) lets the
+; second be stored as references to the first
+LZMADictionarySize=262144
+LZMANumBlockThreads=1
 LZMAUseSeparateProcess=yes
 InfoBeforeFile=creditos.txt
 ShowLanguageDialog=no
@@ -62,7 +67,7 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Messages]
 ptbr.WelcomeLabel1=Duck Launcher {#AppVersion}
-ptbr.WelcomeLabel2=Isto instala no seu computador:%n%n   •  Duck Launcher {#AppVersion}%n   •  LarpCity {#LarpVersion} (Windows / NVIDIA)%n   •  Duck Trainer (F4, ou LB + RB no controle)%n%nO jogo não vem junto. No próximo passo você aponta o arquivo {#GameExe} da sua cópia, e sem ele a instalação não continua.%n%nFeche o jogo e o launcher antes de continuar.
+ptbr.WelcomeLabel2=Isto instala no seu computador:%n%n   •  Duck Launcher {#AppVersion}%n   •  LarpCity {#LarpVersion} (pacote NVIDIA ou AMD, conforme a sua placa)%n   •  Duck Trainer (F4, ou LB + RB no controle)%n%nO jogo não vem junto. No próximo passo você aponta o arquivo {#GameExe} da sua cópia, e sem ele a instalação não continua.%n%nFeche o jogo e o launcher antes de continuar.
 ptbr.FinishedHeadingLabel=Tudo pronto
 ptbr.FinishedLabel=O Duck Launcher foi instalado.%n%nNa primeira vez que o jogo abrir, o Larp monta o cache de shaders inteiro: deixe terminar uma vez, as próximas aberturas são rápidas.
 ptbr.ClickFinish=Clique em Concluir para sair.
@@ -97,8 +102,13 @@ Source: "{#Larp}\LICENSE.txt"; DestDir: "{app}\licencas"; DestName: "LarpCity-GP
 Source: "stage\shvi\*"; DestDir: "{app}\profile\shvi"; Flags: ignoreversion recursesubdirs createallsubdirs
 ; LarpCity, as its official package. Saves, settings and the shader cache live in data\ and cache\ of that folder:
 ; nothing here writes there, and uninstalling leaves them.
-Source: "{#Larp}\*"; DestDir: "{code:LarpDir}"; Excludes: "options.ini"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "{#Larp}\options.ini"; DestDir: "{code:LarpDir}"; Flags: onlyifdoesntexist uninsneveruninstall
+; Two packages come along, the NVIDIA one and the AMD Radeon one; the "Seu PC" page picks by the card (UseAmd).
+Source: "{#Larp}\*"; DestDir: "{code:LarpDir}"; Excludes: "options.ini"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: not UseAmd
+Source: "{#Larp}\options.ini"; DestDir: "{code:LarpDir}"; Flags: onlyifdoesntexist uninsneveruninstall; Check: not UseAmd
+Source: "{#LarpAmd}\*"; DestDir: "{code:LarpDir}"; Excludes: "options.ini"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: UseAmd
+Source: "{#LarpAmd}\options.ini"; DestDir: "{code:LarpDir}"; Flags: onlyifdoesntexist uninsneveruninstall; Check: UseAmd
+; reads the card, processor and memory for the "Seu PC" page (run from the temporary folder, not installed)
+Source: "pcinfo.ps1"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\DuckLauncher.exe"; WorkingDir: "{app}"
@@ -114,6 +124,17 @@ Type: files; Name: "{app}\duck-setup.ini"
 var
   GamePage: TInputFileWizardPage;
   GameState: TNewStaticText;
+  // the "Seu PC" page: what was read from this PC, the package picked and how the game should run
+  PcPage: TWizardPage;
+  PcGpu, PcVendor, PcCpu: String;
+  PcVramMb, PcRamGb, PcCores: Integer;
+  RbNvidia, RbAmd: TNewRadioButton;
+
+// The AMD Radeon package is the one to install (else the NVIDIA one).
+function UseAmd: Boolean;
+begin
+  Result := (RbAmd <> nil) and RbAmd.Checked;
+end;
 
 function PortsDir: String;
 begin
@@ -123,6 +144,7 @@ end;
 function LarpDir(Param: String): String;
 begin
   Result := AddBackslash(PortsDir) + 'larp-{#LarpVersion}';
+  if UseAmd then Result := Result + '-amd';
 end;
 
 // What was typed or picked, as the path of the game's exe: a folder that has the game in it counts too.
@@ -190,9 +212,155 @@ begin
   end;
 end;
 
+// card, processor and memory, by pcinfo.ps1 (key=value lines); what it cannot read stays empty or zero
+procedure ReadPc;
+var
+  Lines: TArrayOfString;
+  I, P, Code: Integer;
+  Key, Value, Script, OutFile: String;
+begin
+  PcGpu := ''; PcVendor := 'other'; PcCpu := ''; PcVramMb := 0; PcRamGb := 0; PcCores := 0;
+  try
+    ExtractTemporaryFile('pcinfo.ps1');
+    Script := ExpandConstant('{tmp}\pcinfo.ps1');
+    OutFile := ExpandConstant('{tmp}\pc.txt');
+    if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -Out "' + OutFile + '"', '', SW_HIDE, ewWaitUntilTerminated, Code)
+       and LoadStringsFromFile(OutFile, Lines) then
+      for I := 0 to GetArrayLength(Lines) - 1 do
+      begin
+        P := Pos('=', Lines[I]);
+        if P = 0 then Continue;
+        Key := Copy(Lines[I], 1, P - 1);
+        Value := Trim(Copy(Lines[I], P + 1, Length(Lines[I])));
+        if Key = 'gpu' then PcGpu := Value
+        else if Key = 'vendor' then PcVendor := Value
+        else if Key = 'cpu' then PcCpu := Value
+        else if Key = 'vram_mb' then PcVramMb := StrToIntDef(Value, 0)
+        else if Key = 'ram_gb' then PcRamGb := StrToIntDef(Value, 0)
+        else if Key = 'cores' then PcCores := StrToIntDef(Value, 0);
+      end;
+  except
+  end;
+end;
+
+// How the game should run here: 0 no dedicated NVIDIA / AMD card, 1 below what is recommended, 2 reasonable, 3 well,
+// 4 very well. An estimate from the card's memory and the PC's, calibrated on the PCs measured so far (README).
+function PcLevel: Integer;
+begin
+  if (PcVendor <> 'nvidia') and (PcVendor <> 'amd') then Result := 0
+  else if PcVramMb < 6000 then Result := 1
+  else if PcVramMb < 10000 then Result := 2
+  else if PcVramMb < 20000 then Result := 3
+  else Result := 4;
+  if (Result > 1) and (PcRamGb > 0) and (PcRamGb < 15) then Result := 1
+  else if (Result > 2) and (PcRamGb > 0) and (PcRamGb < 24) then Result := 2;
+end;
+
+function PcVerdict(Level: Integer): String;
+begin
+  case Level of
+    0: Result := 'Sem placa NVIDIA ou AMD dedicada';
+    1: Result := 'Abaixo do recomendado';
+    2: Result := 'Deve rodar de forma razoável';
+    3: Result := 'Deve rodar bem';
+  else
+    Result := 'Deve rodar muito bem';
+  end;
+end;
+
+function PcReason(Level: Integer): String;
+begin
+  case Level of
+    0: Result := 'O LarpCity precisa de uma placa NVIDIA ou AMD Radeon dedicada. Neste PC o jogo provavelmente não abre.';
+    1: Result := 'O jogo pode ficar muito lento ou não abrir.';
+    2: Result := 'Perto de 30 fps, com quedas. Use o preset Estável e a resolução do seu monitor.';
+    3: Result := 'Cerca de 30 fps de base no mundo aberto, e mais na tela com a geração de quadros (preset Fluido).';
+  else
+    Result := 'Sobra placa: dá para usar resolução alta e geração de quadros.';
+  end;
+  if (PcRamGb > 0) and (PcRamGb < 15) then
+    Result := Result + ' Com ' + IntToStr(PcRamGb) + ' GB de RAM falta memória: o jogo usa de 27 a 48 GB somando RAM e arquivo de paginação.'
+  else if (PcRamGb > 0) and (PcRamGb < 24) then
+    Result := Result + ' Com ' + IntToStr(PcRamGb) + ' GB de RAM o Windows vai depender bastante do arquivo de paginação.';
+end;
+
+function PcLabel(Top: Integer; const Text: String; Bold: Boolean): TNewStaticText;
+begin
+  Result := TNewStaticText.Create(PcPage);
+  Result.Parent := PcPage.Surface;
+  Result.AutoSize := False;
+  Result.WordWrap := True;
+  Result.Left := 0;
+  Result.Top := Top;
+  Result.Width := PcPage.SurfaceWidth;
+  Result.Height := ScaleY(17);
+  Result.Anchors := [akLeft, akTop, akRight];
+  Result.Caption := Text;
+  if Bold then Result.Font.Style := [fsBold];
+end;
+
+procedure CreatePcPage;
+var
+  Level, Y: Integer;
+  Asked, Card: String;
+  Verdict, Reason: TNewStaticText;
+begin
+  ReadPc;
+  PcPage := CreateCustomPage(wpInfoBefore, 'Seu PC', 'A placa de vídeo decide qual pacote do LarpCity é instalado.');
+  Card := PcGpu;
+  if Card = '' then Card := 'não identificada';
+  if PcVramMb >= 1024 then Card := Card + '  ·  ' + IntToStr((PcVramMb + 512) div 1024) + ' GB';
+  Y := 0;
+  PcLabel(Y, 'Placa de vídeo:  ' + Card, False); Y := Y + ScaleY(20);
+  if PcCpu <> '' then begin PcLabel(Y, 'Processador:  ' + PcCpu, False); Y := Y + ScaleY(20); end;
+  if PcRamGb > 0 then begin PcLabel(Y, 'Memória RAM:  ' + IntToStr(PcRamGb) + ' GB', False); Y := Y + ScaleY(20); end;
+
+  Y := Y + ScaleY(12);
+  PcLabel(Y, 'Pacote do LarpCity {#LarpVersion}:', True); Y := Y + ScaleY(22);
+  RbNvidia := TNewRadioButton.Create(PcPage);
+  RbNvidia.Parent := PcPage.Surface;
+  RbNvidia.Left := 0; RbNvidia.Top := Y; RbNvidia.Width := PcPage.SurfaceWidth; RbNvidia.Height := ScaleY(19);
+  RbNvidia.Caption := 'NVIDIA GeForce  (DLSS)';
+  Y := Y + ScaleY(22);
+  RbAmd := TNewRadioButton.Create(PcPage);
+  RbAmd.Parent := PcPage.Surface;
+  RbAmd.Left := 0; RbAmd.Top := Y; RbAmd.Width := PcPage.SurfaceWidth; RbAmd.Height := ScaleY(19);
+  RbAmd.Caption := 'AMD Radeon  (FSR)';
+  Y := Y + ScaleY(22);
+  // /GPU=nvidia or /GPU=amd on the command line wins over the card found
+  Asked := Lowercase(ExpandConstant('{param:GPU|}'));
+  if Asked = '' then Asked := PcVendor;
+  if Asked = 'amd' then
+  begin
+    RbAmd.Checked := True;
+    if PcVendor = 'amd' then RbAmd.Caption := RbAmd.Caption + '   ·  o da sua placa';
+  end
+  else
+  begin
+    RbNvidia.Checked := True;
+    if PcVendor = 'nvidia' then RbNvidia.Caption := RbNvidia.Caption + '   ·  o da sua placa';
+  end;
+
+  Level := PcLevel;
+  Y := Y + ScaleY(12);
+  Verdict := PcLabel(Y, PcVerdict(Level), True);
+  Verdict.Font.Size := Verdict.Font.Size + 3;
+  Verdict.Height := ScaleY(24);
+  Verdict.StyleElements := [seClient, seBorder];
+  if Level >= 3 then Verdict.Font.Color := $7AE29B        // green (BGR)
+  else if Level = 2 then Verdict.Font.Color := $57C8FF    // amber
+  else Verdict.Font.Color := $B16FFF;                     // pink
+  Y := Y + ScaleY(28);
+  Reason := PcLabel(Y, PcReason(Level), False);
+  Reason.Height := ScaleY(48);
+  Y := Y + ScaleY(52);
+  PcLabel(Y, 'É uma estimativa, a partir das medições de outros PCs. Você pode continuar de qualquer forma.', False).Height := ScaleY(32);
+end;
+
 procedure InitializeWizard;
 begin
-  GamePage := CreateInputFilePage(wpInfoBefore, CustomMessage('GameCaption'), CustomMessage('GameDescription'), CustomMessage('GameSub'));
+  CreatePcPage;
+  GamePage := CreateInputFilePage(PcPage.ID, CustomMessage('GameCaption'), CustomMessage('GameDescription'), CustomMessage('GameSub'));
   GamePage.Add(CustomMessage('GameField'), CustomMessage('GameFilter'), '.exe');
   GamePage.Values[0] := KnownGame;
 
@@ -237,10 +405,15 @@ begin
   end;
 end;
 
+function PackageName: String;
+begin
+  if UseAmd then Result := 'Pacote AMD Radeon' else Result := 'Pacote NVIDIA';
+end;
+
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
   Result := MemoDirInfo + NewLine + NewLine
-    + CustomMessage('LarpReady') + NewLine + Space + LarpDir('') + NewLine + NewLine
+    + CustomMessage('LarpReady') + NewLine + Space + LarpDir('') + NewLine + Space + PackageName + NewLine + NewLine
     + CustomMessage('GameReady') + NewLine + Space + GameFile(GamePage.Values[0]);
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;

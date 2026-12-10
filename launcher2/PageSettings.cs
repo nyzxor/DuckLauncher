@@ -271,13 +271,25 @@ namespace DuckLauncher2
             presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             presets.Margin = new Thickness(-6, 0, -6, 14);
             presets.Children.Add(Preset("Estável", "30 fps, sem geração de quadros", Glyph.Shield, PresetStable).At(0, 0));
-            presets.Children.Add(Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, PresetSmooth).At(0, 1));
+            // the AMD package has FSR where the NVIDIA one has DLSS, and no use for the top-card preset
+            bool amd = larp.Valid ? larp.Amd : Gpu.Best.Vendor == "amd";
+            presets.Children.Add((amd ? Preset("Fluido", "30 fps de base + geração de quadros 2x (FSR)", Glyph.Bolt, PresetSmoothAmd)
+                                      : Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, PresetSmooth)).At(0, 1));
             var top = Preset("RTX 5090  ·  Máximo", "4K com DLAA, 60 fps de base e geração de quadros 4x (até 240 fps), Reflex, texturas e streaming cheios. Para placas de ponta; a resolução e o streaming valem na próxima abertura.", Glyph.Chip, PresetTopCard);
             top.Margin = new Thickness(6, 12, 6, 0);
-            presets.Children.Add(top.At(1, 0));
             var back = Preset("Padrão do Larp", "Devolve as opções desta página ao padrão", Glyph.Restore, null);
             back.Margin = new Thickness(6, 12, 6, 0);
-            presets.Children.Add(back.At(1, 1));
+            if (amd)
+            {
+                presetCards.RemoveAll(p => ReferenceEquals(p.Card, top));   // made, but not shown nor marked on AMD
+                Grid.SetColumnSpan(back, 2);
+                presets.Children.Add(back.At(1, 0));
+            }
+            else
+            {
+                presets.Children.Add(top.At(1, 0));
+                presets.Children.Add(back.At(1, 1));
+            }
             panel.Children.Add(presets);
 
             StackPanel rows;
@@ -322,6 +334,7 @@ namespace DuckLauncher2
         // another leaves nothing of the first behind (the resolution is the player's own, except in the top-card one).
         static readonly string[] PresetStable = { "settings/frame_rate=30", "settings/frame_generation=off", "settings/upscaler_mode=" };
         static readonly string[] PresetSmooth = { "settings/frame_rate=30", "settings/upscaler=dlss", "settings/upscaler_mode=", "settings/frame_generation=2x", "settings/frame_generator=dlss" };
+        static readonly string[] PresetSmoothAmd = { "settings/frame_rate=30", "settings/upscaler=fsr", "settings/upscaler_mode=", "settings/frame_generation=2x", "settings/frame_generator=fsr" };
         // For a card with room to spare (an RTX 5090 sits under half its load at 30 fps): the card's time goes into a
         // 4K picture rendered at full size (DLSS as anti-aliasing only), a 60 fps base, and three generated frames to
         // each of the game's. The base of 60 is the processor's to hold; the rest is the card's.

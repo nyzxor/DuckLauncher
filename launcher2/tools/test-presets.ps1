@@ -9,7 +9,7 @@ $schema = $asm.GetType('DuckLauncher2.Schema'); [void]$schema.GetMethod('Load', 
 $win = $asm.GetType('DuckLauncher2.MainWindow')
 $script:checks = 0; $script:failed = 0
 function Check([bool]$ok, [string]$what) { $script:checks++; if (-not $ok) { $script:failed++; "FALHOU: $what" } }
-$names = 'PresetStable', 'PresetSmooth', 'PresetTopCard'
+$names = 'PresetStable', 'PresetSmooth', 'PresetSmoothAmd', 'PresetTopCard'
 $sets = @{}; foreach ($n in $names) { $sets[$n] = [string[]]$win.GetField($n, $flags).GetValue($null) }
 
 # 1. every line is an option of the schema, with one of its values (empty = back to default)

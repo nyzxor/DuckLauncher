@@ -27,17 +27,17 @@ $larp = [Activator]::CreateInstance($larpType, $flags, $null, @($old), $null)
 $log = New-Object Collections.Generic.List[string]
 $progress = [Action[string, double]] { param($text, $part) if ($log.Count -eq 0 -or $log[$log.Count - 1].Split(' ')[0] -ne $text.Split(' ')[0]) { $log.Add($text) } }
 try {
-    $r = Call 'Latest' @()
+    $r = Call 'Latest' @($false)
     "release: $($r.Tag)  $($r.ZipName)  $($r.Size) bytes  sha256 $($r.Sha256)"
     Check ($r.Installable -and $r.ZipUrl -like "https://github.com/larpcity/larp/releases/download/$($r.Tag)/larp-$($r.Tag)-windows-FULL.zip") 'o release traz o zip do Windows NVIDIA, com tamanho e SHA-256'
     Check (Call 'Newer' @($r, $larp)) 'e mais novo que a 1.2.4'
 
     # what GitHub's answer could go wrong with
     $json = '{"tag_name":"v9.9.9","html_url":"https://github.com/larpcity/larp/releases/tag/v9.9.9","assets":[{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/1","name":"larp-v9.9.9-amd-windows-amd-FULL.zip","size":5,"digest":"sha256:' + ('a' * 64) + '","browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-amd-windows-amd-FULL.zip"},{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/2","name":"larp-v9.9.9-windows-FULL.zip","size":7,"digest":null,"browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip"}]}'
-    Check (-not (Call 'Parse' @($json)).Installable) 'zip sem SHA-256 publicado: nao instala sozinho (e nao pega o do zip AMD)'
+    Check (-not (Call 'Parse' @($json, $false)).Installable) 'zip sem SHA-256 publicado: nao instala sozinho (e nao pega o do zip AMD)'
     $evil = $json.Replace('"digest":null', '"digest":"sha256:' + ('b' * 64) + '"').Replace('https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip', 'https://exemplo.invalid/larp-v9.9.9-windows-FULL.zip')
-    Check (-not (Call 'Parse' @($evil)).Installable) 'zip fora de github.com/larpcity/larp: recusado'
-    Check (-not (Call 'Parse' @('{"tag_name":"v2.0.0-rc.1"}')).Installable) 'tag de pre-release: recusada'
+    Check (-not (Call 'Parse' @($evil, $false)).Installable) 'zip fora de github.com/larpcity/larp: recusado'
+    Check (-not (Call 'Parse' @('{"tag_name":"v2.0.0-rc.1"}', $false)).Installable) 'tag de pre-release: recusada'
 
     # a download that does not match its checksum: nothing installed
     $good = $r.Sha256
