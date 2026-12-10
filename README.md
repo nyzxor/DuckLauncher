@@ -16,16 +16,16 @@
 
 ## Download
 
-**[Baixar o DuckLauncher-2.1.4-Setup.exe](../../releases/latest)**
+**[Baixar o DuckLauncher-2.2.0-Setup.exe](../../releases/latest)**
 
-**Tem placa AMD Radeon?** Use a [beta 2.2.0](../../releases/tag/v2.2.0-beta): o instalador lê a sua placa, instala o pacote NVIDIA ou AMD do LarpCity e diz como o jogo deve rodar no seu PC. Ela ainda não foi testada em jogo numa placa AMD; conte como foi no [Discord](https://discord.gg/kBSg7JMFTP).
+**Deu erro?** Abra um ticket no nosso [Discord](https://discord.gg/kBSg7JMFTP), dizendo a sua placa de vídeo e o que apareceu na tela.
 
 Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e em **Executar assim mesmo**.
 
 ## O que vem
 
 - **Duck Launcher:** botão JOGAR, opções gráficas em português com presets (Estável, Fluido, RTX 5090 · Máximo) e backup dos saves. Uma instalação nova começa no Estável.
-- **LarpCity v1.3.0:** pacote oficial para Windows e NVIDIA.
+- **LarpCity v1.3.0:** pacote oficial para placas **NVIDIA** ou **AMD Radeon**. O instalador lê a sua placa, escolhe o pacote certo e diz como o jogo deve rodar no seu PC.
 - **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle), com o gerador de veículos liberado.
 - **Comunidade:** quantas pessoas estão com o launcher aberto agora (anônimo, dá para desligar) e o botão do Discord.
 - **Atualização do Larp:** quando sai versão oficial nova, aparece o botão **Atualizar**: um clique baixa, confere e instala, levando os seus saves.
@@ -54,7 +54,7 @@ Os números da 5090 são do MSI Afterburner de quem testou; os da 5070 Ti, dos l
 
 ## Requisitos
 
-Windows 10 ou 11 de 64 bits, placa NVIDIA (ou AMD Radeon, na beta 2.2.0) e de 27 a 48 GB somando RAM e arquivo de paginação.
+Windows 10 ou 11 de 64 bits, placa NVIDIA ou AMD Radeon e de 27 a 48 GB somando RAM e arquivo de paginação.
 
 ## Como instalar
 
@@ -68,6 +68,8 @@ Já tem uma versão anterior? Instale por cima: opções, backups e saves contin
 ## Comunidade
 
 Novidades, ajuda e sugestões: **[Discord do Duck Launcher](https://discord.gg/kBSg7JMFTP)**.
+
+**Encontrou um erro?** Abra um ticket no Discord. Ajuda muito dizer a placa de vídeo, o processador e mandar o log da sessão (página **Registro** do launcher).
 
 ## Compilar
 
