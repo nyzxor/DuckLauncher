@@ -1,4 +1,4 @@
-// Duck Launcher 2.0: paths, the launcher's own settings, Larp's ini files and its option tables.
+﻿// Duck Launcher 2.0: paths, the launcher's own settings, Larp's ini files and its option tables.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -63,7 +63,10 @@ namespace DuckLauncher2
             string setup = Path.Combine(Paths.Dir, "duck-setup.ini");
             if (File.Exists(setup))
             {
-                c.Read(setup, new[] { "game", "larp_folder" });
+                // the game folder always; the Larp folder only when the launcher has none that works. An install over an
+                // older one keeps the Larp in use (its saves are there): the newer one is offered as an update.
+                bool haveLarp = new LarpInstall(c.LarpFolder).Valid;
+                c.Read(setup, haveLarp ? new[] { "game" } : new[] { "game", "larp_folder" });
                 c.Save();
                 try { File.Delete(setup); } catch { }
             }

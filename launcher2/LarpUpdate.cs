@@ -99,7 +99,17 @@ namespace DuckLauncher2
             if (!r.Installable) throw new Exception("este release não traz o zip do Windows com SHA-256 publicado");
             string parent = old.Valid ? Path.GetDirectoryName(old.Folder) : Paths.Ports;
             string target = Path.Combine(parent, "larp-" + r.Tag);
-            if (Directory.Exists(target)) throw new Exception("já existe a pasta " + target + ". Se ela é a versão nova, escolha-a em Início > Pastas > Larp...");
+            // The version already unpacked there (the Duck Launcher installer brings the newest Larp with it): used as
+            // it is, and the player's things are brought over only when it has no saves of its own.
+            var there = new LarpInstall(target);
+            bool reuse = there.Valid && LarpInstall.VersionOf(there.Version) == LarpInstall.VersionOf(r.Tag);
+            if (Directory.Exists(target) && !reuse) throw new Exception("já existe a pasta " + target + ", e ela não é o Larp " + r.Tag + ". Renomeie-a ou escolha outra em Início > Pastas > Larp...");
+            if (reuse)
+            {
+                if (old.Valid && SaveManager.Info(there.TitleData).Files == 0 && SaveManager.Info(old.TitleData).Files > 0)
+                    Migrate(r, old, there, true, FolderSize(old.Cache), progress);
+                return target;
+            }
             string tmp = Path.Combine(parent, ".duck-update");
             bool made = false, moved = false;
             try
@@ -167,32 +177,9 @@ namespace DuckLauncher2
                 // leaves the old cache where it is too)
                 if (old.Valid)
                 {
-                    string script = Path.Combine(fresh.Bin, "update-from-old-folder.ps1");
-                    if (!File.Exists(script)) throw new Exception("esta versão não traz update-from-old-folder.ps1; a troca precisa ser feita à mão");
                     bool copy = free > cache + r.Size * 4 + (5L << 30);
                     moved = !copy;
-                    progress((copy ? "Copiando" : "Movendo") + " saves, opções e cache de shaders (" + Files.Size(cache) + ")...", -1);
-                    var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -From \"" + old.Folder + "\" -Mode " + (copy ? "Copy" : "Move") + " -Yes")
-                    {
-                        UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = fresh.Folder,
-                    };
-                    var output = new StringBuilder();
-                    using (var p = new Process { StartInfo = psi })
-                    {
-                        p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
-                        p.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
-                        p.Start();
-                        p.BeginOutputReadLine();
-                        p.BeginErrorReadLine();
-                        if (!p.WaitForExit(90 * 60 * 1000)) { try { p.Kill(); } catch { } throw new Exception("a cópia dos seus arquivos passou de 90 minutos e foi interrompida"); }
-                        p.WaitForExit();
-                        foreach (var line in output.ToString().Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0)) Log.Write("larp " + r.Tag + ": " + line);
-                        if (p.ExitCode != 0) throw new Exception("o script de migração do Larp falhou (código " + p.ExitCode + "; detalhes no log do launcher)");
-                    }
-                    var before = SaveManager.Info(old.TitleData);
-                    var after = SaveManager.Info(fresh.TitleData);
-                    if (before.Files > 0 && (after.Files != before.Files || after.Bytes != before.Bytes))
-                        throw new Exception("os saves não chegaram inteiros à pasta nova (" + after.Files + " de " + before.Files + " arquivos); continuo na versão atual");
+                    Migrate(r, old, fresh, copy, cache, progress);
                 }
                 try { Directory.Delete(tmp, true); } catch { }
                 return target;
@@ -204,6 +191,36 @@ namespace DuckLauncher2
                 if (made && !moved) { try { Directory.Delete(target, true); } catch { } }
                 throw;
             }
+        }
+
+        // Saves, settings, game folder, mods and shader cache from `old` to `fresh`, by the package's own script, and a
+        // check that the saves arrived whole. Throws with a message for the player.
+        static void Migrate(Release r, LarpInstall old, LarpInstall fresh, bool copy, long cache, Action<string, double> progress)
+        {
+            string script = Path.Combine(fresh.Bin, "update-from-old-folder.ps1");
+            if (!File.Exists(script)) throw new Exception("esta versão não traz update-from-old-folder.ps1; a troca precisa ser feita à mão");
+            progress((copy ? "Copiando" : "Movendo") + " saves, opções e cache de shaders (" + Files.Size(cache) + ")...", -1);
+            var psi = new ProcessStartInfo("powershell.exe", "-NoProfile -ExecutionPolicy Bypass -File \"" + script + "\" -From \"" + old.Folder + "\" -Mode " + (copy ? "Copy" : "Move") + " -Yes")
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, WorkingDirectory = fresh.Folder,
+            };
+            var output = new StringBuilder();
+            using (var p = new Process { StartInfo = psi })
+            {
+                p.OutputDataReceived += (s, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+                p.ErrorDataReceived += (s, e) => { if (e.Data != null) lock (output) output.AppendLine(e.Data); };
+                p.Start();
+                p.BeginOutputReadLine();
+                p.BeginErrorReadLine();
+                if (!p.WaitForExit(90 * 60 * 1000)) { try { p.Kill(); } catch { } throw new Exception("a cópia dos seus arquivos passou de 90 minutos e foi interrompida"); }
+                p.WaitForExit();
+                foreach (var line in output.ToString().Split('\n').Select(l => l.TrimEnd()).Where(l => l.Length > 0)) Log.Write("larp " + r.Tag + ": " + line);
+                if (p.ExitCode != 0) throw new Exception("o script de migração do Larp falhou (código " + p.ExitCode + "; detalhes no log do launcher)");
+            }
+            var before = SaveManager.Info(old.TitleData);
+            var after = SaveManager.Info(fresh.TitleData);
+            if (before.Files > 0 && (after.Files != before.Files || after.Bytes != before.Bytes))
+                throw new Exception("os saves não chegaram inteiros à pasta nova (" + after.Files + " de " + before.Files + " arquivos); continuo na versão atual");
         }
     }
 
@@ -233,7 +250,8 @@ namespace DuckLauncher2
                 if (!asked) { Toast("Este release não traz o zip do Windows com SHA-256: abrindo a página de versões.", true); Files.Open(r.Page.Length > 0 ? r.Page : "https://github.com/" + LarpUpdater.Repo + "/releases"); }
                 return;
             }
-            bool yes = await Confirm("Atualizar o LarpCity para " + r.Tag + "?",
+            // The Update button is the yes itself; the launcher's own offer asks first.
+            bool yes = !asked || await Confirm("Atualizar o LarpCity para " + r.Tag + "?",
                 "O launcher baixa o pacote oficial (" + Files.Size(r.Size) + ") de github.com/" + LarpUpdater.Repo + ", confere o SHA-256 e instala numa pasta nova, ao lado da atual.\n\n"
                 + "Antes, faz um backup dos seus saves. Depois, copia saves, opções e o cache de shaders para a versão nova. A versão " + larp.Version + " continua instalada, para você poder voltar (Início > Pastas > Larp...).\n\n"
                 + "A primeira abertura de uma versão nova costuma refazer shaders (de 10 a 30 minutos). O Duck Trainer foi feito para a versão atual: se ele não carregar na nova, volte para a anterior.",

@@ -1,5 +1,5 @@
 DUCK LAUNCHER 2.1
-Launcher do LarpCity v1.2.4 com o Duck Trainer.
+Launcher do LarpCity v1.3.0 com o Duck Trainer.
 
 
 O QUE VAI SER INSTALADO
@@ -8,9 +8,9 @@ O QUE VAI SER INSTALADO
       Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
       opções do F10, guarda e restaura saves e carrega o Duck Trainer.
 
-  LarpCity v1.2.4 (Windows / NVIDIA, pacote FULL oficial)
-      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.2.4.
-      Se já existir um Larp 1.2.4 ali, os saves, as opções e o cache de
+  LarpCity v1.3.0 (Windows / NVIDIA, pacote FULL oficial)
+      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.0.
+      Se já existir um Larp 1.3.0 ali, os saves, as opções e o cache de
       shaders dele ficam como estão.
 
   Duck Trainer
@@ -44,7 +44,7 @@ CRÉDITOS E LICENÇAS
 
   LarpCity (larp)        GPL-3.0     https://github.com/larpcity/larp
       Binário oficial sem alterações, commit
-      00af3db58c7dd218888584cac1f94c7232286f49. O código-fonte está no
+      f2d29fea48a920b608c2e750d25ebfe06e0288c2. O código-fonte está no
       endereço acima.
   ScriptHook VI          runtime de scripts nativos usado pelo trainer
   MinHook                BSD-2-Clause (Tsuda Kageyu)

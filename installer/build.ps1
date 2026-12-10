@@ -6,9 +6,9 @@
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $run = Split-Path -Parent $here
-$zip = Join-Path $here 'vendor\larp-v1.2.4-windows-FULL.zip'
-$zipHash = 'FEDAD17E1312DBD43CED5534C3F766C4B52FD7ABC42A477ED6FF1CB60E022F67'
-$exeHash = '81C91BD9CB52651537B29D1D1E05B83B15B553514357D7AD21EEED4DB2C8F897'
+$zip = Join-Path $here 'vendor\larp-v1.3.0-windows-FULL.zip'
+$zipHash = '4B8E5AA91FEB90FF199679624EFEF402DC9864D11773533FC7D075D734873BE7'
+$exeHash = '486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C'
 $iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) { throw 'Inno Setup nao encontrado' }
 
@@ -18,11 +18,11 @@ $exe = Join-Path $larp 'Larp\bin\larp.exe'
 if (-not (Test-Path $exe) -or (Get-FileHash $exe).Hash -ne $exeHash) {
     if (-not (Test-Path $zip)) {
         # the official package, straight from LarpCity's release (about 128 MB); its SHA-256 is checked below
-        'baixando o LarpCity v1.2.4...'
+        'baixando o LarpCity v1.3.0...'
         New-Item -ItemType Directory (Split-Path $zip) -Force | Out-Null
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest 'https://github.com/larpcity/larp/releases/download/v1.2.4/larp-v1.2.4-windows-FULL.zip' -OutFile "$zip.part" -UseBasicParsing
+        Invoke-WebRequest 'https://github.com/larpcity/larp/releases/download/v1.3.0/larp-v1.3.0-windows-FULL.zip' -OutFile "$zip.part" -UseBasicParsing
         Move-Item "$zip.part" $zip -Force
     }
     if ((Get-FileHash $zip).Hash -ne $zipHash) { throw 'o zip do Larp nao e o oficial (SHA-256 diferente)' }

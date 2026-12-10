@@ -1,4 +1,4 @@
-﻿; Duck Launcher 2.0 + LarpCity v1.2.4 + Duck Trainer: installer (Inno Setup 7).
+﻿; Duck Launcher + LarpCity v1.3.0 + Duck Trainer: installer (Inno Setup 7).
 ; Build with build.ps1 (it stages the files and the artwork first), or ISCC DuckLauncher.iss once stage\ exists.
 ; The game itself is not in the package: the wizard asks for game_scarlett_master.exe and does not go on without it.
 ;
@@ -7,8 +7,8 @@
 ;   /PORTS="<folder>"                        where Larp goes (default: %LOCALAPPDATA%\HZDuck\ports)
 
 #define AppName "Duck Launcher"
-#define AppVersion "2.1.2"
-#define LarpVersion "v1.2.4"
+#define AppVersion "2.1.3"
+#define LarpVersion "v1.3.0"
 #define GameExe "game_scarlett_master.exe"
 #define Run ".."
 #define Larp "stage\larp\Larp"

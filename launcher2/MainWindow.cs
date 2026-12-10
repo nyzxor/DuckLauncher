@@ -23,7 +23,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.1.2";
+        public const string Version = "2.1.3";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -497,6 +497,7 @@ namespace DuckLauncher2
 
             cardVersion = Info(grid, 1, 1, Glyph.Rocket, "Versão do Larp");
             updateButton = Ui.Btn("Atualizar", Glyph.Download, "BtnPrimary", (s, e) => OfferLarpUpdate(false));
+            updateButton.Tip("Baixa a versão nova do LarpCity do release oficial, confere o SHA-256, faz backup dos saves e instala numa pasta nova, levando saves, opções e cache. A versão atual continua instalada.");
             updateButton.Padding = new Thickness(14, 0, 16, 0);
             updateButton.Margin = new Thickness(0, 0, 8, 0);
             updateButton.Visibility = Visibility.Collapsed;
@@ -650,7 +651,7 @@ namespace DuckLauncher2
                         return;
                     }
                     if (error != null) Toast("Não consegui consultar o GitHub: " + error, true);
-                    else if (newer) OfferLarpUpdate(false);
+                    else if (newer) Toast("Há uma versão nova do Larp: " + tag + ". Clique em Atualizar para instalar.");
                     else Toast("Você já está na versão mais recente (" + larp.Version + ").");
                 }));
             });
