@@ -1,26 +1,36 @@
-DUCK LAUNCHER 2.1
-Launcher do LarpCity v1.3.0 com o Duck Trainer.
+DUCK LAUNCHER 2.4.2
+VODKA com o Duck Trainer e suporte ao LarpCity já instalado.
 
 
 O QUE VAI SER INSTALADO
 
-  Duck Launcher 2.1
-      Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
-      opções do F10, guarda e restaura saves e carrega o Duck Trainer.
+  Duck Launcher 2.4.2
+      Sem uma instalação local do LarpCity, o launcher abre no VODKA.
+      Cada perfil tem seus próprios saves, backups, opções
+      e cache. Para transferir o progresso, use Importar e depois Restaurar
+      na página Saves do perfil de destino.
 
-  LarpCity v1.3.0 (pacote FULL oficial)
-      O instalador lê a sua placa de vídeo e instala o pacote dela:
-      NVIDIA GeForce (DLSS) ou AMD Radeon (FSR). Dá para trocar na
-      página "Seu PC".
-      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.0 (NVIDIA) ou
-      larp-v1.3.0-amd (AMD). Se já existir um Larp 1.3.0 ali, os saves,
-      as opções e o cache de shaders dele ficam como estão.
+  VODKA v0.7.5 (pacote Win64 oficial)
+      Vai para %LOCALAPPDATA%\HZDuck\ports\vodka-v0.7.5. No primeiro
+      uso, clique em Preparar para baixar e conferir os componentes
+      gráficos e de controle. Essa etapa requer internet.
+
+  Já tem um perfil configurado?
+      O launcher mantém a pasta em uso. Para migrar o progresso para
+      uma versão mais nova do VODKA, confirme a atualização no launcher.
 
   Duck Trainer
-      Menu do F4 (LB + RB no controle).
+      Menu do F4 (LB + RB no controle). Pode ser desligado no Início.
+      Para adicionar seus próprios plugins .dll e .asi, escolha o
+      perfil e abra a aba Mods com o jogo fechado.
 
 
 O QUE NÃO VEM JUNTO
+
+  LarpCity. Novas instalações e atualizações estão temporariamente
+  suspensas. Quem já tem o LarpCity pode continuar jogando. Se a pasta
+  não for detectada, clique em "Localizar LarpCity" no launcher e
+  selecione a pasta que contém bin\larp.exe.
 
   O jogo. Você precisa ter a sua própria cópia; o instalador só pergunta
   onde está o arquivo game_scarlett_master.exe.
@@ -45,11 +55,9 @@ COMUNIDADE E CONTADOR DE ONLINE
 
 CRÉDITOS E LICENÇAS
 
-  LarpCity (larp)        GPL-3.0     https://github.com/larpcity/larp
-      Binários oficiais sem alterações: commit
-      f2d29fea48a920b608c2e750d25ebfe06e0288c2 (NVIDIA) e
-      5abf5e339654a07935ed4b27d3a696c1d3f61f0c (AMD). O código-fonte está no
-      endereço acima.
+  LarpCity (larp)        GPL-3.0     Suporte a instalações locais.
+  VODKA (skuza)          GPL-3.0     https://github.com/skuza-oss/vodka/tree/v0.7.5
+      Pacote Win64 oficial. Avisos adicionais em licenses na pasta do VODKA.
   ScriptHook VI          runtime de scripts nativos usado pelo trainer
   MinHook                BSD-2-Clause (Tsuda Kageyu)
   gta6-mod-sdk           MIT (KillianG)

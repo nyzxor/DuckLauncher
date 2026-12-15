@@ -21,15 +21,16 @@ namespace DuckLauncher2
         public static readonly string Ports = Path.Combine(Local, @"HZDuck\ports");
         public static readonly string TrainerSource = Path.Combine(Dir, @"profile\shvi");
         public static readonly string TrainerRoot = Path.Combine(Local, @"larp\duck-shvi");
-        public static string TrainerCore { get { return Path.Combine(TrainerRoot, @"shvi\shvi_core.dll"); } }
-        public static string TrainerPlugin { get { return Path.Combine(TrainerRoot, @"shvi\plugins\duck_trainer.asi"); } }
-        public static string TrainerCfg { get { return Path.Combine(TrainerRoot, @"shvi\duck_trainer.cfg"); } }
-        public static string TrainerLog { get { return Path.Combine(TrainerRoot, @"shvi\shvi.log"); } }
     }
 
     static class Log
     {
         static readonly object Gate = new object();
+        static string file = Paths.LogFile;
+        public static void SelectPort(bool vodka)
+        {
+            lock (Gate) file = vodka ? Path.Combine(Paths.Dir, "duck-launcher2-vodka.log") : Paths.LogFile;
+        }
         public static event Action<string> Written;
         public static void Write(string text)
         {
@@ -38,9 +39,9 @@ namespace DuckLauncher2
             {
                 try
                 {
-                    var f = new FileInfo(Paths.LogFile);
-                    if (f.Exists && f.Length > 2000000) File.Delete(Paths.LogFile);
-                    File.AppendAllText(Paths.LogFile, DateTime.Now.ToString("yyyy-MM-dd ") + line + "\r\n", Encoding.UTF8);
+                    var f = new FileInfo(file);
+                    if (f.Exists && f.Length > 2000000) File.Delete(file);
+                    File.AppendAllText(file, DateTime.Now.ToString("yyyy-MM-dd ") + line + "\r\n", Encoding.UTF8);
                 }
                 catch { }
             }
@@ -59,17 +60,40 @@ namespace DuckLauncher2
             var c = new Config();
             if (File.Exists(Paths.ConfigFile)) c.Read(Paths.ConfigFile, null);
             else if (File.Exists(Paths.LegacyConfig)) c.Read(Paths.LegacyConfig, new[] { "game", "larp_folder" });  // from launcher 3.x
-            // what the installer asked: the game folder and the Larp it installed. Taken once, then the file goes away.
+            // Import only the setup fields. Keep working profiles (and their saves) until the player updates.
             string setup = Path.Combine(Paths.Dir, "duck-setup.ini");
             if (File.Exists(setup))
             {
-                // the game folder always; the Larp folder only when the launcher has none that works. An install over an
-                // older one keeps the Larp in use (its saves are there): the newer one is offered as an update.
-                bool haveLarp = new LarpInstall(c.LarpFolder).Valid;
-                c.Read(setup, haveLarp ? new[] { "game" } : new[] { "game", "larp_folder" });
-                c.Save();
-                try { File.Delete(setup); } catch { }
+                var fields = new List<string> { "game", "port" };
+                if (!new LarpInstall(c.LarpFolder).Valid) fields.Add("larp_folder");
+                if (!new LarpInstall(c.Get("vodka_folder", ""), true).Valid) fields.Add("vodka_folder");
+                c.Read(setup, fields.ToArray());
+                if (c.TrySave()) try { File.Delete(setup); } catch { }
             }
+            // The old launcher can still write its session after an unused installation was removed.
+            bool changed = false;
+            foreach (var key in new[] { "larp_previous", "vodka_previous" })
+            {
+                string previous;
+                if (c.map.TryGetValue(key, out previous) && !Directory.Exists(previous))
+                    changed |= c.map.Remove(key);
+            }
+            if (!new LarpInstall(c.LarpFolder).Valid)
+            {
+                string folder = "";
+                if (File.Exists(Paths.LegacyConfig))
+                {
+                    var legacy = new Config();
+                    legacy.Read(Paths.LegacyConfig, new[] { "larp_folder" });
+                    if (new LarpInstall(legacy.LarpFolder).Valid) folder = legacy.LarpFolder;
+                }
+                if (folder.Length == 0 && new LarpInstall(c.Get("larp_previous", "")).Valid)
+                    folder = c.Get("larp_previous", "");
+                if (folder.Length == 0) folder = LarpInstall.Detect();
+                if (folder.Length > 0) { c.map["larp_folder"] = folder; changed = true; }
+                else if (!c.Vodka) { c.map["port"] = "vodka"; changed = true; }
+            }
+            if (changed) c.Save();
             return c;
         }
         void Read(string path, string[] only)
@@ -86,25 +110,75 @@ namespace DuckLauncher2
             }
             catch (Exception ex) { Log.Write("config não lida: " + ex.Message); }
         }
-        public void Save()
+        public void Save() { TrySave(); }
+        bool TrySave()
         {
             try
             {
-                var sb = new StringBuilder("# Duck Launcher 2.0\r\n");
+                var sb = new StringBuilder("# Duck Launcher\r\n");
                 foreach (var kv in map.OrderBy(k => k.Key)) sb.Append(kv.Key).Append('=').Append(kv.Value).Append("\r\n");
                 Files.WriteAtomic(Paths.ConfigFile, new UTF8Encoding(false).GetBytes(sb.ToString()));
+                return true;
             }
-            catch (Exception ex) { Log.Write("config não salva: " + ex.Message); }
+            catch (Exception ex) { Log.Write("config não salva: " + ex.Message); return false; }
         }
-        public string Get(string key, string fallback) { string v; return map.TryGetValue(key, out v) ? v : fallback; }
-        public bool Flag(string key, bool fallback) { string v; return map.TryGetValue(key, out v) ? v == "1" : fallback; }
+        // Unprefixed settings are the original LarpCity profile. External tools also read larp_folder.
+        public bool Vodka
+        {
+            get { string port; return map.TryGetValue("port", out port) && port == "vodka"; }
+            set { Set("port", value ? "vodka" : "larp"); }
+        }
+        string Key(string key)
+        {
+            if (!Vodka || key == "port" || key == "game" || key.StartsWith("online_") ||
+                key.StartsWith("larp_") || key.StartsWith("vodka_")) return key;
+            return "vodka_" + key;
+        }
+        public string Get(string key, string fallback) { string v; return map.TryGetValue(Key(key), out v) ? v : fallback; }
+        public bool Flag(string key, bool fallback)
+        {
+            if (Vodka && (key == "dev_mode" || key == "duck_dev")) return false;
+            // Older private builds used a third, non-boolean trainer choice.
+            string value = Get(key, fallback ? "1" : "0");
+            if (Vodka && key == "trainer" && value != "1" && value != "0") return fallback;
+            return value == "1";
+        }
         public int Int(string key, int fallback) { int n; return int.TryParse(Get(key, ""), out n) ? n : fallback; }
-        public void Set(string key, string value) { map[key] = value ?? ""; Save(); }
+        public void Set(string key, string value) { map[Key(key)] = value ?? ""; Save(); }
         public void Set(string key, bool value) { Set(key, value ? "1" : "0"); }
+        public void SaveSession(bool vodka, string summary, string detail, DateTime end, int minutes, bool crashed, string log)
+        {
+            // The UI may have switched profiles by the time the dispatcher receives Ended.
+            string prefix = vodka ? "vodka_last_" : "last_";
+            map[prefix + "summary"] = summary;
+            map[prefix + "detail"] = detail;
+            map[prefix + "end"] = end.ToString("s");
+            map[prefix + "minutes"] = minutes.ToString();
+            map[prefix + "crash"] = crashed ? "1" : "0";
+            map[prefix + "log"] = log;
+            Save();
+        }
 
         public string Game { get { return Get("game", ""); } set { Set("game", value); } }
         public string LarpFolder { get { return Get("larp_folder", ""); } set { Set("larp_folder", value); } }
-        public string BackupDir { get { return Get("backup_dir", Path.Combine(Paths.Dir, "save-backups")); } }
+        public string VodkaFolder
+        {
+            get
+            {
+                string folder = Get("vodka_folder", "");
+                return folder.Length > 0 ? folder : VodkaBuild.Detect();
+            }
+            set { Set("vodka_folder", value); }
+        }
+        public string BackupDir
+        {
+            get
+            {
+                string dir;
+                if (!map.TryGetValue("backup_dir", out dir) || string.IsNullOrWhiteSpace(dir)) dir = Path.Combine(Paths.Dir, "save-backups");
+                return Vodka ? Path.Combine(dir, "vodka") : dir;
+            }
+        }
         // Environment lines of the Advanced page: "NAME=value", one a line, kept with ¦ between them.
         public string ExtraEnv { get { return Get("extra_env", "").Replace("¦", "\r\n"); } set { Set("extra_env", (value ?? "").Replace("\r", "").Replace("\n", "¦")); } }
     }
@@ -271,9 +345,11 @@ namespace DuckLauncher2
     static class Schema
     {
         public static readonly List<Opt> All = new List<Opt>();
-        public static void Load()
+        public static void Load() { SelectPort(false); }
+        public static void SelectPort(bool vodka)
         {
-            using (var s = typeof(Schema).Assembly.GetManifestResourceStream("DuckLauncher2.settings-schema.tsv"))
+            All.Clear();
+            using (var s = typeof(Schema).Assembly.GetManifestResourceStream(vodka ? "DuckLauncher2.vodka-schema.tsv" : "DuckLauncher2.settings-schema.tsv"))
             using (var r = new StreamReader(s, Encoding.UTF8))
             {
                 for (string line = r.ReadLine(); line != null; line = r.ReadLine())
@@ -289,22 +365,50 @@ namespace DuckLauncher2
         public static Opt Find(string store, string key) { return All.FirstOrDefault(o => o.Store == store && o.Key == key); }
     }
 
-    // A Larp package folder (the official zip, extracted).
+    // A portable installation. Explicit type: a missing executable must never select the other port.
     sealed class LarpInstall
     {
         public readonly string Folder;
-        public LarpInstall(string folder) { Folder = (folder ?? "").TrimEnd('\\'); }
-        public string Exe { get { return Path.Combine(Folder, @"bin\larp.exe"); } }
-        public string Bin { get { return Path.Combine(Folder, "bin"); } }
+        public readonly bool Vodka;
+        public LarpInstall(string folder) : this(folder, false) { }
+        public LarpInstall(string folder, bool vodka) { Folder = (folder ?? "").TrimEnd('\\'); Vodka = vodka; }
+        public string PortName { get { return Vodka ? "VODKA" : "LarpCity"; } }
+        public string ExeName { get { return Vodka ? "vodka.exe" : "larp.exe"; } }
+        public string Exe { get { return Path.Combine(Bin, ExeName); } }
+        public string Bin { get { return Vodka ? Folder : Path.Combine(Folder, "bin"); } }
         public string Cache { get { return Path.Combine(Folder, "cache"); } }
         public string Data { get { return Path.Combine(Folder, "data"); } }
         public string TitleData { get { return Path.Combine(Folder, @"data\" + Paths.TitleId); } }
         public string SettingsIni { get { return Path.Combine(TitleData, "settings.ini"); } }
-        public string MenuIni { get { return Path.Combine(TitleData, "menu_style.ini"); } }
+        public string MenuIni { get { return Path.Combine(TitleData, Vodka ? "duck-launch.ini" : "menu_style.ini"); } }
         public string Logs { get { return Path.Combine(Folder, "logs"); } }
         public string PlayLog { get { return Path.Combine(Folder, @"logs\play.log"); } }
         public string History { get { return Path.Combine(Folder, @"logs\history"); } }
-        public bool Valid { get { return Folder.Length > 0 && File.Exists(Exe); } }
+        // ScriptHook loads every ASI in its own plugins folder. Never share that folder between ports.
+        public string TrainerRoot { get { return Vodka ? Path.Combine(Folder, @"mods\duck-trainer") : Paths.TrainerRoot; } }
+        public string TrainerDir { get { return Path.Combine(TrainerRoot, "shvi"); } }
+        public string TrainerCore { get { return Path.Combine(TrainerDir, "shvi_core.dll"); } }
+        public string TrainerPlugin { get { return Path.Combine(TrainerDir, @"plugins\duck_trainer.asi"); } }
+        public string TrainerCfg { get { return Path.Combine(TrainerDir, "duck_trainer.cfg"); } }
+        public string TrainerLog { get { return Path.Combine(TrainerDir, "shvi.log"); } }
+        public bool Valid
+        {
+            get
+            {
+                if (Folder.Length == 0 || Folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !File.Exists(Exe)) return false;
+                if (!Vodka) return !File.Exists(Path.Combine(Folder, "vodka.exe"));
+                if (!Path.IsPathRooted(Folder) || File.Exists(Path.Combine(Folder, @"bin\larp.exe"))) return false;
+                // A junction to LarpCity's data/cache would silently defeat profile isolation.
+                try
+                {
+                    foreach (var path in new[] { Folder, Data, TitleData, SettingsIni, MenuIni, Cache, Logs, History, PlayLog,
+                        Path.Combine(TitleData, "saves"), Path.Combine(TitleData, "storage"), Path.Combine(Folder, "mods") })
+                        if ((Directory.Exists(path) || File.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) return false;
+                    return true;
+                }
+                catch { return false; }
+            }
+        }
 
         string version;
         public string Version
@@ -315,11 +419,16 @@ namespace DuckLauncher2
                 version = "";
                 try
                 {
+                    if (Vodka) return version = Valid ? VodkaBuild.InstalledVersion(this) : "";
                     string build = Path.Combine(Folder, "BUILD.txt");
                     if (File.Exists(build))
                     {
-                        var m = Regex.Match(File.ReadLines(build).FirstOrDefault() ?? "", @"v\d+(\.\d+)+[\w.\-]*");
+                        string header = File.ReadLines(build).FirstOrDefault() ?? "";
+                        var m = Regex.Match(header, @"v\d+(\.\d+)+[\w.\-]*");
                         if (m.Success) version = m.Value;
+                        // v1.3.1 moved the GPU marker from the version suffix to "Windows AMD (FULL)".
+                        if (version.Length > 0 && version.IndexOf("amd", StringComparison.OrdinalIgnoreCase) < 0 &&
+                            Regex.IsMatch(header, @"\bWindows\s+AMD\b", RegexOptions.IgnoreCase)) version += "-amd";
                     }
                     if (version.Length == 0)
                     {
@@ -337,6 +446,7 @@ namespace DuckLauncher2
         {
             get
             {
+                if (Vodka) return Version.Length > 0 ? "VODKA " + Version : Valid ? "VODKA (versão desconhecida)" : "VODKA";
                 if (Version.Length == 0) return "LarpCity (versão desconhecida)";
                 return Amd ? "LarpCity " + Regex.Replace(Version, "-?amd", "", RegexOptions.IgnoreCase) + "  ·  AMD" : "LarpCity " + Version;
             }
@@ -349,12 +459,17 @@ namespace DuckLauncher2
             {
                 if (!Directory.Exists(Paths.Ports)) return "";
                 return Directory.GetDirectories(Paths.Ports)
-                    .Where(d => File.Exists(Path.Combine(d, @"bin\larp.exe")))
+                    .Where(d => !Path.GetFileName(d).StartsWith(".") && new LarpInstall(d).Valid)
                     .OrderByDescending(d => VersionOf(new LarpInstall(d).Version))
                     .ThenByDescending(d => new LarpInstall(d).Amd == (Gpu.Best.Vendor == "amd"))   // of two of a version, the one for this PC's card
                     .FirstOrDefault() ?? "";
             }
             catch { return ""; }
+        }
+        public static bool StableTag(string tag)
+        {
+            Version v;
+            return Regex.IsMatch(tag ?? "", @"\Av[0-9]+(\.[0-9]+){1,3}\z") && System.Version.TryParse(tag.Substring(1), out v);
         }
         public static Version VersionOf(string text)
         {
@@ -365,13 +480,23 @@ namespace DuckLauncher2
         public Process[] Running()
         {
             var list = new List<Process>();
-            foreach (var p in Process.GetProcessesByName("larp"))
+            foreach (var p in Process.GetProcessesByName(Vodka ? "vodka" : "larp"))
             {
                 try { if (string.Equals(p.MainModule.FileName, Exe, StringComparison.OrdinalIgnoreCase)) { list.Add(p); continue; } }
                 catch { }
                 p.Dispose();
             }
             return list.ToArray();
+        }
+        public static bool AnyRunning()
+        {
+            foreach (var name in new[] { "larp", "larp-rpf", "vodka", "hzducknvidia-enhanced", "hzducknvidia", "victory" })
+            {
+                var open = Process.GetProcessesByName(name);
+                foreach (var p in open) p.Dispose();
+                if (open.Length > 0) return true;
+            }
+            return false;
         }
         // Output of a short larp.exe command (nv-profile).
         public string Run(string args, int timeoutMs)

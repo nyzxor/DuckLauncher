@@ -1,5 +1,4 @@
-# Runs the launcher's own Larp updater (by reflection on the built exe) against the real release, in a throwaway
-# "ports" folder with a made-up old install. Nothing of the real install is touched.
+# Offline: no LarpCity update request or cached package can change an installation.
 param([string]$Exe)
 $ErrorActionPreference = 'Stop'
 $asm = [Reflection.Assembly]::LoadFile($Exe)
@@ -27,45 +26,28 @@ $larp = [Activator]::CreateInstance($larpType, $flags, $null, @($old), $null)
 $log = New-Object Collections.Generic.List[string]
 $progress = [Action[string, double]] { param($text, $part) if ($log.Count -eq 0 -or $log[$log.Count - 1].Split(' ')[0] -ne $text.Split(' ')[0]) { $log.Add($text) } }
 try {
-    $r = Call 'Latest' @($false)
-    "release: $($r.Tag)  $($r.ZipName)  $($r.Size) bytes  sha256 $($r.Sha256)"
-    Check ($r.Installable -and $r.ZipUrl -like "https://github.com/larpcity/larp/releases/download/$($r.Tag)/larp-$($r.Tag)-windows-FULL.zip") 'o release traz o zip do Windows NVIDIA, com tamanho e SHA-256'
-    Check (Call 'Newer' @($r, $larp)) 'e mais novo que a 1.2.4'
+    $asm.GetType('DuckLauncher2.Paths').GetField('Ports',$flags).SetValue($null,$ports)
+    foreach ($amd in $false,$true) {
+        $msg = ''
+        try { Call 'FetchLatest' @($false,$amd) | Out-Null } catch { $msg = $_.Exception.Message }
+        Check ($msg -like '*temporariamente suspensas*') "nao consulta o GitHub (AMD=$amd)"
+    }
 
     # what GitHub's answer could go wrong with
     $json = '{"tag_name":"v9.9.9","html_url":"https://github.com/larpcity/larp/releases/tag/v9.9.9","assets":[{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/1","name":"larp-v9.9.9-amd-windows-amd-FULL.zip","size":5,"digest":"sha256:' + ('a' * 64) + '","browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-amd-windows-amd-FULL.zip"},{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/2","name":"larp-v9.9.9-windows-FULL.zip","size":7,"digest":null,"browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip"}]}'
-    Check (-not (Call 'Parse' @($json, $false)).Installable) 'zip sem SHA-256 publicado: nao instala sozinho (e nao pega o do zip AMD)'
+    Check (!(Call 'Parse' @($json, $false)).Sha256) 'zip sem SHA-256 publicado: nao pega o do zip AMD'
     $evil = $json.Replace('"digest":null', '"digest":"sha256:' + ('b' * 64) + '"').Replace('https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip', 'https://exemplo.invalid/larp-v9.9.9-windows-FULL.zip')
-    Check (-not (Call 'Parse' @($evil, $false)).Installable) 'zip fora de github.com/larpcity/larp: recusado'
-    Check (-not (Call 'Parse' @('{"tag_name":"v2.0.0-rc.1"}', $false)).Installable) 'tag de pre-release: recusada'
-
-    # a download that does not match its checksum: nothing installed
-    $good = $r.Sha256
-    $r.GetType().GetField('Sha256').SetValue($r, ('0' * 64))
-    $msg = ''; try { Call 'Install' @($r, $larp, $progress) | Out-Null } catch { $msg = $_.Exception.Message }
-    Check ($msg -like '*SHA-256*' -and -not (Test-Path "$ports\larp-$($r.Tag)") -and -not (Test-Path "$ports\.duck-update")) "SHA-256 errado: recusado, sem pasta nova nem restos ($msg)"
-    Check (Same $oldBefore (Hashes $old)) 'a instalacao antiga ficou intacta depois da recusa'
-    $r.GetType().GetField('Sha256').SetValue($r, $good)
-
-    # the real thing
-    $log.Clear()
-    $new = Call 'Install' @($r, $larp, $progress)
-    "etapas: " + ($log -join ' | ')
-    Check ($new -eq "$ports\larp-$($r.Tag)" -and (Test-Path "$new\bin\larp.exe") -and (Get-Item "$new\bin\larp.exe").Length -gt 5MB) "instalado em $new"
-    $fresh = [Activator]::CreateInstance($larpType, $flags, $null, @($new), $null)
-    Check ($fresh.Version -eq $r.Tag) "a pasta nova se identifica como $($fresh.Version)"
-    Check (Same (Hashes "$td\saves") (Hashes "$new\data\7952987A\saves")) 'saves identicos na pasta nova'
-    Check (Same (Hashes "$td\storage") (Hashes "$new\data\7952987A\storage")) 'storage identico'
-    Check ((Get-Content "$new\data\7952987A\settings.ini" -Raw) -eq (Get-Content "$td\settings.ini" -Raw)) 'settings.ini veio junto'
-    Check ((Get-Content "$new\game-dir.txt" -Raw).Trim() -eq 'D:\Jogo') 'pasta do jogo veio junto'
-    Check (Test-Path "$new\cache\pipelines\p.bin") 'cache de shaders copiado'
-    Check (Test-Path "$new\mods\meu.asi") 'mods vieram junto'
-    Check (Same $oldBefore (Hashes $old)) 'a instalacao antiga continua intacta (nada movido nem apagado)'
-    Check (-not (Test-Path "$ports\.duck-update")) 'sem restos do download'
-    "larp.exe novo: $((Get-FileHash "$new\bin\larp.exe").Hash)"; Get-Content "$new\BUILD.txt" | Select-Object -First 7
-
-    $again = Call 'Install' @($r, $larp, $progress)
-    Check ($again -eq $new) 'pedido de novo com a versao ja instalada: usa a pasta, sem baixar'
+    Check (!(Call 'Parse' @($evil, $false)).ZipUrl) 'zip fora de github.com/larpcity/larp: recusado'
+    Check (!(Call 'Parse' @('{"tag_name":"v2.0.0-rc.1"}', $false)).Tag) 'tag de pre-release: recusada'
+    $r = Call 'Parse' @($json.Replace('"digest":null', '"digest":"sha256:' + ('b' * 64) + '"'), $false)
+    Check ($r.Sha256 -eq ('b' * 64) -and !$r.Installable -and !(Call 'Newer' @($r,$larp))) 'nem um release anterior em cache gera oferta'
+    $missing = [Activator]::CreateInstance($larpType,$flags,$null,@("$ports\ausente"),$null)
+    foreach ($profile in $missing,$larp) {
+        $msg = ''
+        try { Call 'Install' @($r,$profile,$progress) | Out-Null } catch { $msg = $_.Exception.Message }
+        Check ($msg -like '*temporariamente suspensas*' -and !$log.Count) "instalacao bloqueada antes de baixar ($($profile.Valid))"
+    }
+    Check ((Same $oldBefore (Hashes $old)) -and @(Get-ChildItem $ports -Force).Count -eq 1) 'saves, opcoes, mods, cache e pastas intactos'
 } finally { Remove-Item -LiteralPath $ports -Recurse -Force -ErrorAction SilentlyContinue }
 "atualizador: $script:checks verificacoes, $script:failed falharam"
 exit $script:failed

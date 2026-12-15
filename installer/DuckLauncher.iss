@@ -1,42 +1,47 @@
-﻿; Duck Launcher + LarpCity v1.3.0 + Duck Trainer: installer (Inno Setup 7).
+﻿; Duck Launcher + VODKA + Duck Trainer (Inno Setup 7). Existing LarpCity only.
 ; Build with build.ps1 (it stages the files and the artwork first), or ISCC DuckLauncher.iss once stage\ exists.
 ; The game itself is not in the package: the wizard asks for game_scarlett_master.exe and does not go on without it.
 ;
 ; Command line, for unattended installs and tests:
 ;   /GAME="<...>\game_scarlett_master.exe"   the game (required with /SILENT)
-;   /PORTS="<folder>"                        where Larp goes (default: %LOCALAPPDATA%\HZDuck\ports)
+;   /PORTS="<folder>"                        root of both ports (default: %LOCALAPPDATA%\HZDuck\ports)
+;   /PORT=larp|vodka                         larp requires an existing installation
 
 #define AppName "Duck Launcher"
-#define AppVersion "2.2.0"
-#define LarpVersion "v1.3.0"
+#define AppVersion "2.4.2"
+#define VodkaVersion "v0.7.5"
 #define GameExe "game_scarlett_master.exe"
 #define Run ".."
-#define Larp "stage\larp\Larp"
-#define LarpAmd "stage\larp-amd\Larp"
+#define Vodka "stage\vodka"
 #define ThirdParty "..\licencas"
 
 [Setup]
+#ifdef SmokeTest
+AppId=DuckLauncherSetupTest
+Uninstallable=no
+UsePreviousAppDir=no
+CloseApplications=no
+#else
 AppId={{6B7C1D0E-3F5A-4E0B-9C41-D0C4A7E52A20}
+AppMutex=DuckLauncher2
+UsePreviousAppDir=yes
+SignTool=duck
+SignedUninstaller=yes
+#endif
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
 AppPublisher=Slyvok & Yoshi
 VersionInfoCompany=Slyvok & Yoshi
 VersionInfoCopyright=Slyvok & Yoshi DuckLauncher
-; signed as "Slyvok & Yoshi DuckLauncher" (sign.ps1; build.ps1 passes the tool as /Sduck=...): Setup and the uninstaller
-SignTool=duck
-SignedUninstaller=yes
 VersionInfoVersion={#AppVersion}.0
-VersionInfoDescription={#AppName} {#AppVersion} + LarpCity {#LarpVersion}
+VersionInfoDescription={#AppName} {#AppVersion} · VODKA {#VodkaVersion} + Duck Trainer
 ; the launcher keeps its settings, log and save backups next to itself: a folder the player can write to, no admin
 PrivilegesRequired=lowest
-; the launcher's own single-instance mutex: Setup and Uninstall ask to close it first
-AppMutex=DuckLauncher2
 DefaultDirName={localappdata}\Programs\Duck Launcher
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 DisableDirPage=no
-UsePreviousAppDir=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
@@ -47,9 +52,7 @@ UninstallDisplayIcon={app}\DuckLauncher.exe
 UninstallDisplayName={#AppName} {#AppVersion}
 Compression=lzma2/max
 SolidCompression=yes
-; the two Larp packages are nearly the same files: a dictionary that spans one of them (about 235 MB) lets the
-; second be stored as references to the first
-LZMADictionarySize=262144
+LZMADictionarySize=32768
 LZMANumBlockThreads=1
 LZMAUseSeparateProcess=yes
 InfoBeforeFile=creditos.txt
@@ -67,9 +70,9 @@ Name: "ptbr"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
 
 [Messages]
 ptbr.WelcomeLabel1=Duck Launcher {#AppVersion}
-ptbr.WelcomeLabel2=Isto instala no seu computador:%n%n   •  Duck Launcher {#AppVersion}%n   •  LarpCity {#LarpVersion} (pacote NVIDIA ou AMD, conforme a sua placa)%n   •  Duck Trainer (F4, ou LB + RB no controle)%n%nO jogo não vem junto. No próximo passo você aponta o arquivo {#GameExe} da sua cópia, e sem ele a instalação não continua.%n%nFeche o jogo e o launcher antes de continuar.
+ptbr.WelcomeLabel2=O instalador inclui o VODKA {#VodkaVersion} para Windows e o Duck Trainer.%n%nLarpCity: novas instalações e atualizações estão temporariamente suspensas. Se você já tem o port, pode continuar usando sua cópia local.%n%nFeche o launcher e o jogo. Você vai precisar do arquivo {#GameExe} da sua cópia.
 ptbr.FinishedHeadingLabel=Tudo pronto
-ptbr.FinishedLabel=O Duck Launcher foi instalado.%n%nNa primeira vez que o jogo abrir, o Larp monta o cache de shaders inteiro: deixe terminar uma vez, as próximas aberturas são rápidas.
+ptbr.FinishedLabel=No primeiro uso do VODKA, clique em Preparar para baixar os componentes pela internet. Depois, clique em Jogar.%n%nSe o seu LarpCity estiver em outra pasta, clique em Localizar LarpCity no launcher e selecione a pasta que contém bin\larp.exe.
 ptbr.ClickFinish=Clique em Concluir para sair.
 
 [CustomMessages]
@@ -84,7 +87,6 @@ ptbr.GameMissing=Não achei este arquivo: %1
 ptbr.GameNotInFolder=Esta pasta não tem o {#GameExe}: %1
 ptbr.GameFound=Jogo encontrado  ·  %1 MB  ·  pasta: %2
 ptbr.GameReady=Jogo:
-ptbr.LarpReady=LarpCity {#LarpVersion}:
 ptbr.DesktopIcon=Criar um atalho na Área de Trabalho
 ptbr.RunNow=Abrir o Duck Launcher
 
@@ -97,25 +99,27 @@ Source: "creditos.txt"; DestDir: "{app}"; DestName: "CREDITOS.txt"; Flags: ignor
 Source: "{#ThirdParty}\MinHook-LICENSE.txt"; DestDir: "{app}\licencas"; DestName: "MinHook-LICENSE.txt"; Flags: ignoreversion
 Source: "{#ThirdParty}\gta6-mod-sdk-LICENSE.txt"; DestDir: "{app}\licencas"; DestName: "gta6-mod-sdk-LICENSE.txt"; Flags: ignoreversion
 Source: "{#ThirdParty}\GTA-VI-RPC-LICENSE.txt"; DestDir: "{app}\licencas"; DestName: "GTA-VI-RPC-LICENSE.txt"; Flags: ignoreversion
-Source: "{#Larp}\LICENSE.txt"; DestDir: "{app}\licencas"; DestName: "LarpCity-GPL-3.0.txt"; Flags: ignoreversion
-; the Duck Trainer: the launcher copies these into %LOCALAPPDATA%\larp\duck-shvi when the game first opens
-Source: "stage\shvi\*"; DestDir: "{app}\profile\shvi"; Flags: ignoreversion recursesubdirs createallsubdirs
-; LarpCity, as its official package. Saves, settings and the shader cache live in data\ and cache\ of that folder:
-; nothing here writes there, and uninstalling leaves them.
-; Two packages come along, the NVIDIA one and the AMD Radeon one; the "Seu PC" page picks by the card (UseAmd).
-Source: "{#Larp}\*"; DestDir: "{code:LarpDir}"; Excludes: "options.ini"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: not UseAmd
-Source: "{#Larp}\options.ini"; DestDir: "{code:LarpDir}"; Flags: onlyifdoesntexist uninsneveruninstall; Check: not UseAmd
-Source: "{#LarpAmd}\*"; DestDir: "{code:LarpDir}"; Excludes: "options.ini"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: UseAmd
-Source: "{#LarpAmd}\options.ini"; DestDir: "{code:LarpDir}"; Flags: onlyifdoesntexist uninsneveruninstall; Check: UseAmd
+; Include only Duck Trainer, even if other files are added to stage after build.ps1.
+Source: "stage\shvi\shvi_core.dll"; DestDir: "{app}\profile\shvi"; Flags: ignoreversion
+Source: "stage\shvi\plugins\duck_trainer.asi"; DestDir: "{app}\profile\shvi\plugins"; Flags: ignoreversion
+Source: "stage\shvi\natives\1794606036.json"; DestDir: "{app}\profile\shvi\natives"; Flags: ignoreversion
+Source: "stage\shvi\trainer_vehicle_catalog.txt"; DestDir: "{app}\profile\shvi"; Flags: ignoreversion
+Source: "stage\shvi\trainer_vehicle_presets.txt"; DestDir: "{app}\profile\shvi"; Flags: ignoreversion
+Source: "stage\shvi\duck_trainer.cfg"; DestDir: "{app}\profile\shvi"; Flags: onlyifdoesntexist uninsneveruninstall
+; Official portable ZIP. The launcher provisions graphics components on first use.
+Source: "{#Vodka}\LICENSE"; DestDir: "{app}\licencas"; DestName: "VODKA-GPL-3.0.txt"; Flags: ignoreversion
+Source: "{#Vodka}\*"; DestDir: "{code:VodkaDir}"; Excludes: "mods\*,*.asi,*.asi.off,*.dll.off"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: InstallVodka
 ; reads the card, processor and memory for the "Seu PC" page (run from the temporary folder, not installed)
 Source: "pcinfo.ps1"; Flags: dontcopy
 
+#ifndef SmokeTest
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\DuckLauncher.exe"; WorkingDir: "{app}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\DuckLauncher.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
 Filename: "{app}\DuckLauncher.exe"; WorkingDir: "{app}"; Description: "{cm:RunNow}"; Flags: nowait postinstall skipifsilent
+#endif
 
 [UninstallDelete]
 Type: files; Name: "{app}\duck-setup.ini"
@@ -123,28 +127,111 @@ Type: files; Name: "{app}\duck-setup.ini"
 [Code]
 var
   GamePage: TInputFileWizardPage;
+  PortPage: TInputOptionWizardPage;
+  ProfileDir, LocalLarp: String;
   GameState: TNewStaticText;
-  // the "Seu PC" page: what was read from this PC, the package picked and how the game should run
+  // "Seu PC": detected hardware and estimated performance.
   PcPage: TWizardPage;
   PcGpu, PcVendor, PcCpu: String;
   PcVramMb, PcRamGb, PcCores: Integer;
-  RbNvidia, RbAmd: TNewRadioButton;
-
-// The AMD Radeon package is the one to install (else the NVIDIA one).
-function UseAmd: Boolean;
-begin
-  Result := (RbAmd <> nil) and RbAmd.Checked;
-end;
 
 function PortsDir: String;
 begin
   Result := RemoveBackslashUnlessRoot(ExpandConstant('{param:PORTS|{localappdata}\HZDuck\ports}'));
 end;
 
-function LarpDir(Param: String): String;
+function VodkaDir(Param: String): String;
 begin
-  Result := AddBackslash(PortsDir) + 'larp-{#LarpVersion}';
-  if UseAmd then Result := Result + '-amd';
+  Result := AddBackslash(PortsDir) + 'vodka-{#VodkaVersion}';
+end;
+
+// Read the launcher's flat key=value file without writing to it.
+function ConfigValue(const ConfigName, Key: String): String;
+var
+  Lines: TArrayOfString;
+  I: Integer;
+begin
+  Result := '';
+  if LoadStringsFromFile(AddBackslash(WizardDirValue) + ConfigName, Lines) then
+    for I := 0 to GetArrayLength(Lines) - 1 do
+      if Pos(Key + '=', Lines[I]) = 1 then
+        Result := Trim(Copy(Lines[I], Length(Key) + 2, MaxInt));
+end;
+
+function ProfileValue(const Key: String): String;
+begin
+  Result := ConfigValue('duck-launcher2.ini', Key);
+end;
+
+function HasLarp(const Folder: String): Boolean;
+begin
+  Result := (Folder <> '') and FileExists(AddBackslash(Folder) + 'bin\larp.exe')
+    and not FileExists(AddBackslash(Folder) + 'vodka.exe');
+end;
+
+function FindLarp: String;
+var
+  Entry: TFindRec;
+  Folder: String;
+begin
+  Result := ProfileValue('larp_folder');
+  if HasLarp(Result) then Exit;
+  Result := ConfigValue('duck-setup.ini', 'larp_folder');
+  if HasLarp(Result) then Exit;
+  Result := ConfigValue('duck-launcher.ini', 'larp_folder');
+  if HasLarp(Result) then Exit;
+  Result := ProfileValue('larp_previous');
+  if HasLarp(Result) then Exit;
+  Result := '';
+  if FindFirst(AddBackslash(PortsDir) + '*', Entry) then
+  try
+    repeat
+      if (Entry.Attributes and FILE_ATTRIBUTE_DIRECTORY <> 0) and (Copy(Entry.Name, 1, 1) <> '.') then
+      begin
+        Folder := AddBackslash(PortsDir) + Entry.Name;
+        if HasLarp(Folder) then
+        begin
+          Result := Folder;
+          Break;
+        end;
+      end;
+    until not FindNext(Entry);
+  finally
+    FindClose(Entry);
+  end;
+end;
+
+// A different VODKA already in use must be migrated by the launcher. Do not
+// occupy its update destination with an empty profile before that migration.
+function InstallVodka: Boolean;
+var
+  Previous: String;
+begin
+  Previous := ProfileValue('vodka_folder');
+  Result := (Previous = '') or (CompareText(RemoveBackslashUnlessRoot(Previous), VodkaDir('')) = 0)
+    or not FileExists(AddBackslash(Previous) + 'vodka.exe');
+end;
+
+procedure SelectInitialProfile;
+var
+  Requested, Found: String;
+begin
+  Found := FindLarp;
+  if (ProfileDir = WizardDirValue) and (LocalLarp = Found) then Exit;
+  ProfileDir := WizardDirValue;
+  LocalLarp := Found;
+  PortPage.CheckListBox.ItemEnabled[0] := LocalLarp <> '';
+  if LocalLarp = '' then PortPage.CheckListBox.ItemCaption[0] := 'LarpCity · Indisponível neste PC'
+  else PortPage.CheckListBox.ItemCaption[0] := 'LarpCity · Usar instalação local';
+  Requested := Lowercase(ExpandConstant('{param:PORT|}'));
+  if Requested = '' then Requested := ProfileValue('port');
+  if (LocalLarp = '') or (Requested = 'vodka') then PortPage.SelectedValueIndex := 1
+  else PortPage.SelectedValueIndex := 0;
+end;
+
+function InitialPort: String;
+begin
+  if (PortPage.SelectedValueIndex = 0) and HasLarp(LocalLarp) then Result := 'larp' else Result := 'vodka';
 end;
 
 // What was typed or picked, as the path of the game's exe: a folder that has the game in it counts too.
@@ -197,7 +284,7 @@ begin
   ShowGameState;
 end;
 
-// The game the last install used: what this Larp folder remembers.
+// The game selected in the current/legacy launcher or remembered by a local LarpCity.
 function KnownGame: String;
 var
   Lines: TArrayOfString;
@@ -205,7 +292,15 @@ var
 begin
   Result := ExpandConstant('{param:GAME|}');
   if Result <> '' then Exit;
-  if LoadStringsFromFile(AddBackslash(LarpDir('')) + 'game-dir.txt', Lines) and (GetArrayLength(Lines) > 0) then
+  F := ProfileValue('game');
+  if F = '' then F := ConfigValue('duck-launcher.ini', 'game');
+  if (F <> '') and FileExists(AddBackslash(F) + '{#GameExe}') then
+  begin
+    Result := AddBackslash(F) + '{#GameExe}';
+    Exit;
+  end;
+  F := FindLarp;
+  if (F <> '') and LoadStringsFromFile(AddBackslash(F) + 'game-dir.txt', Lines) and (GetArrayLength(Lines) > 0) then
   begin
     F := AddBackslash(Trim(Lines[0])) + '{#GameExe}';
     if FileExists(F) then Result := F;
@@ -271,7 +366,7 @@ end;
 function PcReason(Level: Integer): String;
 begin
   case Level of
-    0: Result := 'O LarpCity precisa de uma placa NVIDIA ou AMD Radeon dedicada. Neste PC o jogo provavelmente não abre.';
+    0: Result := 'Não foi detectada uma placa NVIDIA ou AMD Radeon dedicada. O jogo pode não abrir.';
     1: Result := 'O jogo pode ficar muito lento ou não abrir.';
     2: Result := 'Perto de 30 fps, com quedas. Use o preset Estável e a resolução do seu monitor.';
     3: Result := 'Cerca de 30 fps de base no mundo aberto, e mais na tela com a geração de quadros (preset Fluido).';
@@ -302,11 +397,11 @@ end;
 procedure CreatePcPage;
 var
   Level, Y: Integer;
-  Asked, Card: String;
+  Card: String;
   Verdict, Reason: TNewStaticText;
 begin
   ReadPc;
-  PcPage := CreateCustomPage(wpInfoBefore, 'Seu PC', 'A placa de vídeo decide qual pacote do LarpCity é instalado.');
+  PcPage := CreateCustomPage(wpInfoBefore, 'Seu PC', 'Confira o hardware detectado antes de instalar o VODKA para Windows.');
   Card := PcGpu;
   if Card = '' then Card := 'não identificada';
   if PcVramMb >= 1024 then Card := Card + '  ·  ' + IntToStr((PcVramMb + 512) div 1024) + ' GB';
@@ -316,30 +411,7 @@ begin
   if PcRamGb > 0 then begin PcLabel(Y, 'Memória RAM:  ' + IntToStr(PcRamGb) + ' GB', False); Y := Y + ScaleY(20); end;
 
   Y := Y + ScaleY(12);
-  PcLabel(Y, 'Pacote do LarpCity {#LarpVersion}:', True); Y := Y + ScaleY(22);
-  RbNvidia := TNewRadioButton.Create(PcPage);
-  RbNvidia.Parent := PcPage.Surface;
-  RbNvidia.Left := 0; RbNvidia.Top := Y; RbNvidia.Width := PcPage.SurfaceWidth; RbNvidia.Height := ScaleY(19);
-  RbNvidia.Caption := 'NVIDIA GeForce  (DLSS)';
-  Y := Y + ScaleY(22);
-  RbAmd := TNewRadioButton.Create(PcPage);
-  RbAmd.Parent := PcPage.Surface;
-  RbAmd.Left := 0; RbAmd.Top := Y; RbAmd.Width := PcPage.SurfaceWidth; RbAmd.Height := ScaleY(19);
-  RbAmd.Caption := 'AMD Radeon  (FSR)';
-  Y := Y + ScaleY(22);
-  // /GPU=nvidia or /GPU=amd on the command line wins over the card found
-  Asked := Lowercase(ExpandConstant('{param:GPU|}'));
-  if Asked = '' then Asked := PcVendor;
-  if Asked = 'amd' then
-  begin
-    RbAmd.Checked := True;
-    if PcVendor = 'amd' then RbAmd.Caption := RbAmd.Caption + '   ·  o da sua placa';
-  end
-  else
-  begin
-    RbNvidia.Checked := True;
-    if PcVendor = 'nvidia' then RbNvidia.Caption := RbNvidia.Caption + '   ·  o da sua placa';
-  end;
+  PcLabel(Y, 'VODKA {#VodkaVersion} · Windows 64 bits', True); Y := Y + ScaleY(22);
 
   Level := PcLevel;
   Y := Y + ScaleY(12);
@@ -363,6 +435,13 @@ begin
   GamePage := CreateInputFilePage(PcPage.ID, CustomMessage('GameCaption'), CustomMessage('GameDescription'), CustomMessage('GameSub'));
   GamePage.Add(CustomMessage('GameField'), CustomMessage('GameFilter'), '.exe');
   GamePage.Values[0] := KnownGame;
+  PortPage := CreateInputOptionPage(wpSelectDir, 'Perfil inicial',
+    'Qual port você quer abrir primeiro?',
+    'O LarpCity só está disponível para quem já o tem instalado. Novas instalações e atualizações estão temporariamente suspensas.' + #13#10#13#10 +
+    'Se a sua cópia estiver em outra pasta, use Localizar LarpCity no launcher.', True, False);
+  PortPage.Add('LarpCity · Instalação local');
+  PortPage.Add('VODKA {#VodkaVersion}   ·   precisa de internet no primeiro uso');
+  SelectInitialProfile;
 
   GameState := TNewStaticText.Create(GamePage);
   GameState.Parent := GamePage.Surface;
@@ -391,6 +470,7 @@ var
   Problem: String;
 begin
   Result := True;
+  if CurPageID = wpSelectDir then SelectInitialProfile;
   if CurPageID = GamePage.ID then
   begin
     Problem := GameProblem(GamePage.Values[0]);
@@ -405,16 +485,18 @@ begin
   end;
 end;
 
-function PackageName: String;
-begin
-  if UseAmd then Result := 'Pacote AMD Radeon' else Result := 'Pacote NVIDIA';
-end;
-
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
 begin
-  Result := MemoDirInfo + NewLine + NewLine
-    + CustomMessage('LarpReady') + NewLine + Space + LarpDir('') + NewLine + Space + PackageName + NewLine + NewLine
-    + CustomMessage('GameReady') + NewLine + Space + GameFile(GamePage.Values[0]);
+  Result := MemoDirInfo + NewLine + NewLine;
+  if HasLarp(LocalLarp) then
+    Result := Result + 'LarpCity · instalação local, sem atualizações:' + NewLine + Space + LocalLarp + NewLine + NewLine;
+  if InstallVodka then
+    Result := Result + 'VODKA {#VodkaVersion}:' + NewLine + Space + VodkaDir('') + NewLine
+  else
+    Result := Result + 'VODKA · manter perfil atual:' + NewLine + Space + ProfileValue('vodka_folder') + NewLine;
+  if InitialPort = 'vodka' then Result := Result + NewLine + 'Perfil inicial: VODKA'
+  else Result := Result + NewLine + 'Perfil inicial: LarpCity';
+  Result := Result + NewLine + NewLine + CustomMessage('GameReady') + NewLine + Space + GameFile(GamePage.Values[0]);
   if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
 end;
 
@@ -425,15 +507,17 @@ var
 begin
   if CurStep <> ssPostInstall then Exit;
   Folder := ExtractFileDir(GameFile(GamePage.Values[0]));
-  // the launcher takes these two on its next start and keeps every other setting it has
-  SetArrayLength(Lines, 2);
+  // Imported once. The launcher retains existing profile paths with saves.
+  SetArrayLength(Lines, 3);
   Lines[0] := 'game=' + Folder;
-  Lines[1] := 'larp_folder=' + LarpDir('');
+  Lines[1] := 'port=' + InitialPort;
+  if InstallVodka then Lines[2] := 'vodka_folder=' + VodkaDir('')
+  else Lines[2] := 'vodka_folder=' + ProfileValue('vodka_folder');
+  if HasLarp(LocalLarp) then
+  begin
+    SetArrayLength(Lines, 4);
+    Lines[3] := 'larp_folder=' + LocalLarp;
+  end;
   if not SaveStringsToUTF8FileWithoutBOM(ExpandConstant('{app}\duck-setup.ini'), Lines, False) then
-    Log('duck-setup.ini not written');
-  // and Larp's own series-x.cmd reads the game folder from here
-  SetArrayLength(Lines, 1);
-  Lines[0] := Folder;
-  if not SaveStringsToUTF8FileWithoutBOM(AddBackslash(LarpDir('')) + 'game-dir.txt', Lines, False) then
-    Log('game-dir.txt not written');
+    RaiseException('Não foi possível gravar a configuração inicial do Duck Launcher.');
 end;

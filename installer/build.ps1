@@ -1,75 +1,76 @@
-﻿# Builds the Duck Launcher installer: output\DuckLauncher-<version>-Setup.exe
-#   1. downloads the official Larp package to vendor\ if it is not there, checks it and unpacks it to stage\larp
-#   2. stages a clean Duck Trainer profile (no logs, backups or personal settings) in stage\shvi
-#   3. draws the artwork (art.ps1)   4. compiles DuckLauncher.iss with Inno Setup
-# The launcher itself (..\DuckLauncher.exe) is built by ..\launcher2\build.ps1; done here when the exe is missing.
+﻿# Windows PowerShell: build a public launcher and its signed installer from clean inputs.
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $run = Split-Path -Parent $here
-$iscc = @("$env:ProgramFiles\Inno Setup 7\ISCC.exe", "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
-if (-not $iscc) { throw 'Inno Setup nao encontrado' }
-
-# 1. Larp: the two official packages of the release, each held to its SHA-256 (the zip's, and larp.exe's as its
-#    BUILD.txt gives it). Downloaded to vendor\ when not there (about 128 MB each).
-$release = 'v1.3.0'
-$packages = @(
-    @{ Name = 'NVIDIA'; Zip = "larp-$release-windows-FULL.zip"; Stage = 'stage\larp'
-       ZipHash = '4B8E5AA91FEB90FF199679624EFEF402DC9864D11773533FC7D075D734873BE7'; ExeHash = '486050EC3B81A4688138F298DB549116249FFE67E558EEB55B51638903C4115C' },
-    @{ Name = 'AMD'; Zip = "larp-$release-amd-windows-amd-FULL.zip"; Stage = 'stage\larp-amd'
-       ZipHash = 'E767D83F171E1FBBE5526382F6FC766B973D24FCB01E4C45D59FA1BDEA256F73'; ExeHash = '31DC46A7A7C46732B7B8BCA0A7E2EFE91008FC9C763ECA566B15E85564D41E4B' }
-)
-foreach ($p in $packages) {
-    $zip = Join-Path $here ('vendor\' + $p.Zip)
-    $larp = Join-Path $here $p.Stage
-    $exe = Join-Path $larp 'Larp\bin\larp.exe'
-    if ((Test-Path $exe) -and (Get-FileHash $exe).Hash -eq $p.ExeHash) { continue }
-    if (-not (Test-Path $zip)) {
-        "baixando o LarpCity $release ($($p.Name))..."
-        New-Item -ItemType Directory (Split-Path $zip) -Force | Out-Null
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest "https://github.com/larpcity/larp/releases/download/$release/$($p.Zip)" -OutFile "$zip.part" -UseBasicParsing
-        Move-Item "$zip.part" $zip -Force
+$iscc = "$env:ProgramFiles\Inno Setup 7\ISCC.exe"
+if (!(Test-Path -LiteralPath $iscc)) { throw 'Inno Setup 7 nao encontrado' }
+$iss = Join-Path $here 'DuckLauncher.iss'
+$version = [regex]::Match([IO.File]::ReadAllText($iss), '(?m)^#define AppVersion "(\d+\.\d+\.\d+)"').Groups[1].Value
+if (!$version) { throw 'AppVersion ausente' }
+$stage = Join-Path $here 'stage'
+New-Item -ItemType Directory -Path $stage,(Join-Path $here 'vendor') -Force | Out-Null
+if ((Get-Item -LiteralPath $stage).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'stage nao pode ser um link' }
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Reset-Folder($dir) {
+    if (Test-Path -LiteralPath $dir) {
+        if ((Get-Item -LiteralPath $dir).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Link inesperado: $dir" }
+        Remove-Item -LiteralPath $dir -Recurse -Force
     }
-    if ((Get-FileHash $zip).Hash -ne $p.ZipHash) { throw "o zip do Larp ($($p.Name)) nao e o oficial (SHA-256 diferente)" }
-    if (Test-Path $larp) { Remove-Item $larp -Recurse -Force }
-    Expand-Archive -LiteralPath $zip -DestinationPath $larp
-    if ((Get-FileHash $exe).Hash -ne $p.ExeHash) { throw "larp.exe ($($p.Name)) diferente do oficial" }
+    New-Item -ItemType Directory -Path $dir | Out-Null
 }
-# 2. trainer
+
+# LarpCity is local-only. Neither its downloads nor previously cached packages are build inputs.
+$vodka = [regex]::Match([IO.File]::ReadAllText($iss), '(?m)^#define VodkaVersion "(v\d+\.\d+\.\d+)"').Groups[1].Value
+if (!$vodka) { throw 'VodkaVersion ausente' }
+$zip = Join-Path $here "vendor\vodka-$vodka-win64.zip"
+$zipHash = '7470B853D01D175240AA90221274B3F174489D6C28A905CFE10DA053B3536607'
+$exeHash = '515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D'
+$dest = Join-Path $stage 'vodka'
+if (!(Test-Path -LiteralPath $zip)) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    Invoke-WebRequest "https://github.com/skuza-oss/vodka/releases/download/$vodka/vodka-win64.zip" -OutFile "$zip.part" -UseBasicParsing
+    if ((Get-FileHash -LiteralPath "$zip.part").Hash -ne $zipHash) { throw 'Download incorreto: VODKA' }
+    Move-Item -LiteralPath "$zip.part" -Destination $zip
+}
+if ((Get-FileHash -LiteralPath $zip).Hash -ne $zipHash) { throw 'SHA-256 do ZIP incorreto: VODKA' }
+Reset-Folder $dest
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
+if ((Get-FileHash -LiteralPath "$dest\vodka.exe").Hash -ne $exeHash) { throw 'Executavel diferente do oficial: VODKA' }
+"verificado: VODKA Win64 $vodka"
+# The public trainer profile is an allowlist, never a copy of a local installation.
 $from = Join-Path $run 'profile\shvi'
-$shvi = Join-Path $here 'stage\shvi'
-if (Test-Path $shvi) { Remove-Item $shvi -Recurse -Force }
-foreach ($f in Get-ChildItem $from -Recurse -File) {
-    if ($f.Name -match '\.bak|\.log$|\.cfg$') { continue }
-    $to = Join-Path $shvi $f.FullName.Substring($from.Length + 1)
+$shvi = Join-Path $stage 'shvi'
+Reset-Folder $shvi
+foreach ($f in 'shvi_core.dll','plugins\duck_trainer.asi','natives\1794606036.json','trainer_vehicle_catalog.txt','trainer_vehicle_presets.txt') {
+    $to = Join-Path $shvi $f
     New-Item -ItemType Directory (Split-Path $to) -Force | Out-Null
-    Copy-Item $f.FullName $to
+    Copy-Item -LiteralPath (Join-Path $from $f) -Destination $to
 }
 # default settings: Portuguese menu, everything on, nothing from this machine
 [IO.File]::WriteAllText((Join-Path $shvi 'duck_trainer.cfg'),
     "language=1`r`nmenu_left=0`r`nstatus_line=1`r`ngamepad=1`r`nsound=1`r`nexperimental=1`r`ndiscord=1`r`ndiscord_money=1`r`n", (New-Object Text.UTF8Encoding($false)))
-foreach ($need in 'shvi_core.dll', 'plugins\duck_trainer.asi') { if (-not (Test-Path (Join-Path $shvi $need))) { throw "falta $need" } }
-if (-not (Test-Path (Join-Path $run 'DuckLauncher.exe'))) {
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $run 'launcher2\build.ps1')
-    if ($LASTEXITCODE -ne 0) { throw 'o launcher nao compilou' }
-}
-
-# the launcher, signed (a copy: the one in use may be open)
+# Always compile directly to stage, with no local or experimental build flags.
+$launcher = Join-Path $stage 'DuckLauncher.exe'
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $run 'launcher2\build.ps1') -Out $launcher
+if ($LASTEXITCODE -ne 0) { throw 'o launcher nao compilou' }
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($launcher).FileVersion -ne "$version.0") { throw 'Versoes do launcher e do instalador divergentes' }
 $sign = Join-Path $here 'sign.ps1'
-Copy-Item (Join-Path $run 'DuckLauncher.exe') (Join-Path $here 'stage\DuckLauncher.exe') -Force
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $sign (Join-Path $here 'stage\DuckLauncher.exe')
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File $sign $launcher
 if ($LASTEXITCODE -ne 0) { throw 'assinatura do launcher falhou' }
 
-# 3. art   4. installer (Inno signs Setup and the uninstaller with the same tool)
+# Inno signs Setup and the uninstaller with the same tool.
 # (the artwork is redrawn only where the Pricedown font is at hand; otherwise the images in art\ are used as they are)
 if (Test-Path (Join-Path $run 'launcher-src\pricedown.ttf')) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $here 'art.ps1')
     if ($LASTEXITCODE -ne 0) { throw 'arte falhou' }
 }
 foreach ($img in 'back.png', 'side.png', 'small.png') { if (-not (Test-Path (Join-Path $here "art\$img"))) { throw "falta art\$img" } }
-& $iscc /Q ('/Sduck=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q' + $sign + '$q $f') (Join-Path $here 'DuckLauncher.iss')
+& $iscc /Q ('/Sduck=powershell.exe -NoProfile -ExecutionPolicy Bypass -File $q' + $sign + '$q $f') $iss
 if ($LASTEXITCODE -ne 0) { throw 'ISCC falhou' }
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $sign -ExportCer (Join-Path $here 'output\Slyvok-Yoshi-DuckLauncher.cer')
-$out = Get-ChildItem (Join-Path $here 'output') -Filter '*-Setup.exe' | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-'ok: {0}  ({1:N1} MB)  SHA-256 {2}' -f $out.FullName, ($out.Length / 1MB), (Get-FileHash $out.FullName).Hash
+if ($LASTEXITCODE -ne 0) { throw 'exportacao do certificado falhou' }
+$out = Get-Item -LiteralPath (Join-Path $here "output\DuckLauncher-$version-Setup.exe")
+$hash = (Get-FileHash -LiteralPath $out.FullName).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText($out.FullName + '.sha256', "$hash  $($out.Name)`n", [Text.Encoding]::ASCII)
+'ok: {0}  ({1:N1} MiB)  SHA-256 {2}' -f $out.FullName, ($out.Length / 1MB), $hash

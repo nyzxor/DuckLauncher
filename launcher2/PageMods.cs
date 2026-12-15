@@ -1,7 +1,7 @@
-﻿// Duck Launcher: the Mods page, shown only in developer mode (Avançado > Desenvolvedor).
+﻿// Native mods are available on both ports. LarpCity's additional tools are opt-in.
 //
 // Three kinds of mod, each where its loader looks for it:
-//   - Native mods: every .dll / .asi in <larp>\mods, <larp>\bin\mods and %LOCALAPPDATA%\larp\mods, which Larp itself
+//   - Native mods: .dll / .asi in <port>\mods (LarpCity also scans bin\mods and %LOCALAPPDATA%\larp\mods), which the port
 //     loads at each start (apps/larp/src/mods.rs; LARP_NO_MODS=1 skips them). Off = the file renamed to <name>.off.
 //   - File mods: folders in <game>\mods\<name>, served by openrage's or_loader.dll (MIT), itself a native mod. It is
 //     installed here from its official GitHub release, the zip checked against the release's .sha256. Off = the
@@ -32,12 +32,18 @@ namespace DuckLauncher2
         // The folders Larp reads, in its own order (a file name found twice is loaded from the first).
         public static string[] NativeDirs(LarpInstall larp)
         {
+            if (!larp.Valid) return new string[0];
+            if (larp.Vodka) return new[] { MainDir(larp) };
             return new[]
             {
-                Path.Combine(larp.Folder, "mods"), Path.Combine(larp.Bin, "mods"), Path.Combine(Paths.Local, @"larp\mods"),
+                MainDir(larp), Path.Combine(larp.Bin, "mods"), Path.Combine(Paths.Local, @"larp\mods"),
             };
         }
-        public static string MainDir(LarpInstall larp) { return Path.Combine(larp.Folder, "mods"); }
+        public static string MainDir(LarpInstall larp)
+        {
+            if (!larp.Valid) throw new InvalidOperationException("Selecione uma instalação válida do " + larp.PortName + ".");
+            return Path.Combine(larp.Folder, "mods");
+        }
         public static string LoaderDll(LarpInstall larp) { return Path.Combine(MainDir(larp), LoaderFile); }
         static string LoaderStamp(LarpInstall larp) { return Path.Combine(MainDir(larp), "or_loader.txt"); }
         // On in any of the folders Larp reads (a switched-off one, or_loader.dll.off, does not count).
@@ -66,7 +72,6 @@ namespace DuckLauncher2
         public static List<Native> ListNative(LarpInstall larp)
         {
             var list = new List<Native>();
-            if (!larp.Valid) return list;
             foreach (var dir in NativeDirs(larp))
             {
                 if (!Directory.Exists(dir)) continue;
@@ -151,6 +156,7 @@ namespace DuckLauncher2
         // <larp>\mods. Nothing is installed when the sum differs. Returns the release's tag.
         public static string InstallLoader(LarpInstall larp)
         {
+            if (larp.Vodka) throw new InvalidOperationException("O loader do openrage só está disponível no LarpCity.");
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             string json, tag, zipUrl, sums;
             using (var wc = Client()) json = wc.DownloadString("https://api.github.com/repos/" + LoaderRepo + "/releases/latest");
@@ -199,6 +205,8 @@ namespace DuckLauncher2
     sealed partial class MainWindow
     {
         CheckBox swMods, swDuckDev;
+        StackPanel devMods, viceRows;
+        bool viceBusy;
         StackPanel nativeList, fileModList;
         TextBlock loaderState, loaderNote, nativeCaption, fileModCaption;
         Button loaderInstall, loaderRemove, loaderLog, openViButton;
@@ -208,46 +216,49 @@ namespace DuckLauncher2
         const string ModsSite = "https://portwatch-vi.xyz/mods";
         const string ToolsList = "https://github.com/Ahmet-Dedeler/awesome-gta6-reverse-engineering";
         static string OpenViExe { get { return Path.Combine(Paths.Local, @"OpenVI\openvi.exe"); } }
-        bool DevMode { get { return ModsReady && cfg.Flag("dev_mode", false); } }
-
-        // The Mods page is written but not yet tried in game: until it is, the tab shows "Em breve" to everyone and
-        // none of its controls exist. Set to true to bring the page back (then it is developer mode only again).
-        static readonly bool ModsReady = false;
-        public static bool ModsPageReady { get { return ModsReady; } }
+        bool DevMode { get { return !larp.Vodka && cfg.Flag("dev_mode", false); } }
 
         FrameworkElement BuildMods()
         {
-            return ModsReady ? BuildModsPage() : BuildModsSoon();
-        }
-
-        FrameworkElement BuildModsSoon()
-        {
-            StackPanel col;
+            StackPanel col, rows;
             var page = Ui.Page(out col);
-            col.Children.Add(Header("Mods", "Mods para o jogo, direto pelo launcher."));
-            var icon = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(18), Background = Ui.B("Accent"), HorizontalAlignment = HorizontalAlignment.Center, Child = Ui.Icon(Glyph.Mods, 26, "Text") };
-            ((TextBlock)icon.Child).HorizontalAlignment = HorizontalAlignment.Center;
-            var title = Ui.Title("Em breve", 26);
-            title.HorizontalAlignment = HorizontalAlignment.Center;
-            var text = Ui.Text("A aba de mods ainda está em testes e chega numa próxima versão: catálogo de mods, instalação com um clique e as ferramentas para criar os seus.", 13.5, "Sub", false, true);
-            text.TextAlignment = TextAlignment.Center;
-            text.MaxWidth = 520;
-            text.HorizontalAlignment = HorizontalAlignment.Center;
-            var discord = Ui.DiscordButton("Acompanhar as novidades no Discord", (s, e) => OpenDiscord());
-            discord.Height = 40;
-            discord.Padding = new Thickness(18, 0, 20, 0);
-            discord.HorizontalAlignment = HorizontalAlignment.Center;
-            var card = Ui.Card(Ui.V(icon, title.M(0, 18, 0, 0), text.M(0, 10, 0, 0), discord.M(0, 22, 0, 0)), 44);
-            card.Margin = new Thickness(0, 10, 0, 0);
-            col.Children.Add(card);
+            col.Children.Add(Header("Mods · " + larp.PortName, "Adicione seus arquivos .dll ou .asi com o jogo fechado. As alterações valem na próxima partida."));
+            col.Children.Add(Section("Ao abrir o jogo", Glyph.Play, out rows));
+            swMods = Ui.Switch(cfg.Flag("mods", true), on => { cfg.Set("mods", on); RefreshMods(); RefreshEnvPreview(); });
+            rows.Children.Add(Ui.Row("Carregar os mods", "Desligue para iniciar o " + larp.PortName + " sem os plugins da lista. O Duck Trainer tem seu próprio interruptor.", swMods));
+            rows.Children.Add(Ui.Line());
+            rows.Children.Add(Ui.Row("Pasta de mods", larp.Valid ? Mods.MainDir(larp) : "Selecione a pasta do " + larp.PortName + " no Início.",
+                Ui.Btn("Abrir pasta", Glyph.Folder, "Btn", (s, e) => {
+                    try { Files.Open(Directory.CreateDirectory(Mods.MainDir(larp)).FullName); }
+                    catch (Exception ex) { Toast(ex.Message, true); }
+                })));
+            if (larp.Vodka)
+                rows.Children.Add(Ui.Text("Ao atualizar o VODKA, os plugins ficam na versão anterior. Confira a compatibilidade antes de adicioná-los à nova pasta.", 12, "Sub", false, true).M(0, 8, 0, 0));
+
+            nativeCaption = Ui.Caps("Mods nativos");
+            nativeCaption.VerticalAlignment = VerticalAlignment.Center;
+            var head = Ui.Columns("*", "auto");
+            head.Children.Add(nativeCaption.M(4, 0, 0, 0).At(0, 0));
+            head.Children.Add(Ui.H(
+                Ui.Btn("Adicionar mod...", Glyph.Add, "BtnPrimary", (s, e) => AddNativeMod()),
+                Ui.Btn("Atualizar lista", Glyph.Refresh, "BtnGhost", (s, e) => { RefreshMods(); RefreshEnvPreview(); }).M(4, 0, 0, 0)).At(0, 1));
+            col.Children.Add(head.M(0, 6, 0, 8));
+            nativeList = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
+            col.Children.Add(nativeList);
+
+            devMods = null;
+            if (!larp.Vodka)
+            {
+                devMods = new StackPanel();
+                BuildDevMods(devMods);
+                col.Children.Add(devMods);
+            }
             return page;
         }
 
-        FrameworkElement BuildModsPage()
+        void BuildDevMods(StackPanel col)
         {
-            StackPanel col, rows;
-            var page = Ui.Page(out col);
-            col.Children.Add(Header("Mods", "Modo desenvolvedor: o que o Larp carrega junto com o jogo e as ferramentas para criar e inspecionar mods. Tudo aqui vale a partir da próxima abertura do jogo."));
+            StackPanel rows;
 
             // the easy way in: where mods are found
             var find = Ui.Btn("Abrir o catálogo de mods", Glyph.Globe, "BtnPrimary", (s, e) => Files.Open(ModsSite));
@@ -262,30 +273,18 @@ namespace DuckLauncher2
             var findGrid = Ui.Columns("auto", "*", "auto");
             findGrid.Children.Add(findIcon.At(0, 0));
             findGrid.Children.Add(Ui.V(Ui.Caps("Achar mods"), Ui.Title("Catálogo do PortWatch", 20).M(0, 3, 0, 0),
-                Ui.Text("Launchers, menus, multiplayer e correções para as versões de PC, com o código de cada um no GitHub. Baixe o mod de lá e use \"Adicionar mod...\" aqui embaixo.", 12.5, "Sub", false, true).M(0, 3, 0, 0)).M(16, 0, 16, 0).At(0, 1));
+                Ui.Text("Launchers, menus, multiplayer e correções para as versões de PC, com o código de cada um no GitHub.", 12.5, "Sub", false, true).M(0, 3, 0, 0)).M(16, 0, 16, 0).At(0, 1));
             findGrid.Children.Add(Ui.H(find, tools.M(10, 0, 0, 0)).At(0, 2));
             var findCard = Ui.Card(findGrid, 20);
             findCard.Margin = new Thickness(0, 0, 0, 14);
             col.Children.Add(findCard);
 
-            col.Children.Add(Section("Ao abrir o jogo", Glyph.Play, out rows));
-            swMods = Ui.Switch(true, on => { cfg.Set("mods", on); RefreshEnvPreview(); });
-            rows.Children.Add(Ui.Row("Carregar os mods", "Desligado, o Larp abre sem nenhum mod desta página (LARP_NO_MODS=1). O Duck Trainer não é afetado: ele é carregado pelo launcher.", swMods));
-            rows.Children.Add(Ui.Line());
+            col.Children.Add(Section("Desenvolvedor", Glyph.Tune, out rows));
             swDuckDev = Ui.Switch(false, on => { cfg.Set("duck_dev", on); RefreshEnvPreview(); });
             rows.Children.Add(Ui.Row("Servidor de dev do trainer", "DUCK_DEV=1: o Duck Trainer abre uma porta só neste PC (127.0.0.1:47777) para as ferramentas de desenvolvimento lerem e escreverem na memória do jogo. Deixe desligado para jogar.", swDuckDev));
 
-            // native mods
-            nativeCaption = Ui.Caps("Mods nativos");
-            nativeCaption.VerticalAlignment = VerticalAlignment.Center;
-            var head = Ui.Columns("*", "auto");
-            head.Children.Add(nativeCaption.M(4, 0, 0, 0).At(0, 0));
-            head.Children.Add(Ui.H(
-                Ui.Btn("Adicionar mod...", Glyph.Add, "Btn", (s, e) => AddNativeMod()).Tip("Copia um .dll ou .asi para a pasta mods do Larp."),
-                Ui.Btn("Pasta", Glyph.Folder, "BtnGhost", (s, e) => { if (!larp.Valid) return; Directory.CreateDirectory(Mods.MainDir(larp)); Files.Open(Mods.MainDir(larp)); }).M(4, 0, 0, 0)).At(0, 1));
-            col.Children.Add(head.M(0, 6, 0, 8));
-            nativeList = new StackPanel { Margin = new Thickness(0, 0, 0, 14) };
-            col.Children.Add(nativeList);
+            viceRows = null;
+            if (File.Exists(ViceExe)) col.Children.Add(Section("ViceRPF · pacotes RPF9", Glyph.Mods, out viceRows));
 
             // openrage's loader and the file mods it serves
             col.Children.Add(Section("Loader de mods de arquivos  ·  openrage", Glyph.Download, out rows));
@@ -337,35 +336,30 @@ namespace DuckLauncher2
             rows.Children.Add(Ui.Line());
             rows.Children.Add(Ui.Row("ScriptHook VI", "O runtime de scripts que o Duck Trainer usa; a pasta dos plugins (.asi) dele.",
                 Ui.Btn("Plugins", Glyph.Folder, "Btn", (s, e) => { string p = Path.Combine(Paths.TrainerRoot, @"shvi\plugins"); if (Directory.Exists(p)) Files.Open(p); else Toast("O trainer ainda não foi instalado (abra o jogo uma vez).", true); })));
-            return page;
         }
 
-        // The Mods tab exists only in developer mode.
         void RefreshDevMode()
         {
-            RadioButton nav;
-            if (!navButtons.TryGetValue("mods", out nav)) return;
-            bool show = !ModsReady || DevMode;   // "Em breve" is for everyone; the real page, for developer mode
-            nav.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-            if (!show && pages["mods"].Visibility == Visibility.Visible) ShowPage("home");
+            if (devMods != null) devMods.Visibility = DevMode ? Visibility.Visible : Visibility.Collapsed;
         }
 
         void RefreshMods()
         {
-            if (nativeList == null) return;
-            loadingOptions = true;
             swMods.IsChecked = cfg.Flag("mods", true);
-            swDuckDev.IsChecked = cfg.Flag("duck_dev", false);
-            loadingOptions = false;
-
-            // native
-            var native = Mods.ListNative(larp);
-            nativeCaption.Text = ("Mods nativos  ·  DLL e ASI  ·  " + native.Count).ToUpperInvariant();
             nativeList.Children.Clear();
+            List<Mods.Native> native;
+            try { native = Mods.ListNative(larp); }
+            catch (Exception ex)
+            {
+                nativeCaption.Text = "MODS NATIVOS";
+                nativeList.Children.Add(Ui.Card(Ui.Text("Não consegui ler a pasta: " + ex.Message, 13, "Warn", false, true), 20));
+                return;
+            }
+            nativeCaption.Text = ("Mods nativos  ·  " + native.Count + (swMods.IsChecked == true ? "" : "  ·  carregamento desligado")).ToUpperInvariant();
             if (native.Count == 0)
                 nativeList.Children.Add(Ui.Card(Ui.Text(larp.Valid
-                    ? "Nenhum mod nativo. O Larp carrega todo .dll e .asi que estiver em " + Mods.MainDir(larp) + " cada vez que o jogo abre."
-                    : "Larp não encontrado.", 13, "Sub", false, true), 20));
+                    ? "Nenhum mod nativo. Use “Adicionar mod...” para copiar plugins. Se o mod incluir pastas de dados, copie-as também pelo botão “Abrir pasta”."
+                    : larp.PortName + " não encontrado.", 13, "Sub", false, true), 20));
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var m in native)
             {
@@ -373,6 +367,10 @@ namespace DuckLauncher2
                 bool shadowed = m.On && !seen.Add(m.Name);
                 nativeList.Children.Add(NativeRow(m, shadowed));
             }
+
+            if (!DevMode) return;
+            if (viceRows != null) RefreshVice();
+            swDuckDev.IsChecked = cfg.Flag("duck_dev", false);
 
             // loader
             bool have = larp.Valid && File.Exists(Mods.LoaderDll(larp)), parked = larp.Valid && File.Exists(Mods.LoaderDll(larp) + ".off");
@@ -398,16 +396,99 @@ namespace DuckLauncher2
             ((TextBlock)((StackPanel)openViButton.Content).Children[1]).Text = File.Exists(OpenViExe) ? "Abrir o OpenVI" : "Baixar o OpenVI";
         }
 
+        static string ViceExe { get { return Path.Combine(Paths.Dir, @"tools\vicerpf\vicerpf.exe"); } }
+
+        void RefreshVice()
+        {
+            viceRows.Children.Clear();
+            if (!larp.Valid || !File.Exists(ViceExe))
+            {
+                viceRows.Children.Add(Ui.Text("Larp ou tools\\vicerpf\\vicerpf.exe não encontrado.", 13, "Sub", false, true));
+                return;
+            }
+            if (viceBusy) { viceRows.Children.Add(Ui.Text("ViceRPF trabalhando…", 13, "Text")); return; }
+            var mods = Mods.MainDir(larp);
+            var packages = Path.Combine(mods, @"vicerpf\packages");
+            var enabled = cfg.Flag("mods", true) && File.Exists(Path.Combine(mods, "vicerpf_mods.dll"));
+            viceRows.Children.Add(Ui.Text(enabled
+                ? "Loader habilitado. Instalação não confirma leitura em jogo. Use Verificar leitura após jogar."
+                : "Loader desativado ou ausente. Confira Carregar os mods e vicerpf_mods.dll em Mods nativos.", 12.5, "Sub", false, true));
+            var add = Ui.Btn("Instalar pacote", Glyph.Add, "Btn", (s, e) =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "ViceRPF|vicerpf-mod.json" };
+                if (dialog.ShowDialog(this) == true && Path.GetFileName(dialog.FileName) == "vicerpf-mod.json")
+                    RunVice("install", Path.GetDirectoryName(dialog.FileName));
+            });
+            var reads = Ui.Btn("Verificar leitura", Glyph.Search, "Btn", (s, e) => RunVice("reads", null));
+            viceRows.Children.Add(Ui.H(add, reads.M(8, 0, 0, 0)).M(0, 10, 0, 6));
+            if (!Directory.Exists(packages)) return;
+            foreach (var dir in Directory.GetDirectories(packages))
+            {
+                if (!File.Exists(Path.Combine(dir, "vicerpf-mod.json"))) continue;
+                string name = Path.GetFileName(dir);
+                var remove = Ui.Btn("Remover", Glyph.Delete, "Btn", async (s, e) =>
+                {
+                    if (await Confirm("Remover pacote ViceRPF?", name + "\nO ViceRPF vai reconstruir as cópias na pasta mods.", "Remover", true))
+                        RunVice("uninstall", name);
+                });
+                viceRows.Children.Add(Ui.Row(name, "Instalado em mods\\vicerpf", remove));
+            }
+        }
+
+        async void RunVice(string action, string value)
+        {
+            if (larp.Vodka || Busy || !larp.Valid || GameOpenForMods()) return;
+            string game = cfg.Game, mods = Mods.MainDir(larp);
+            if (!File.Exists(Path.Combine(game, Paths.TitleExe))) { Toast("Escolha a pasta do jogo.", true); return; }
+            viceBusy = true;
+            RefreshVice();
+            try
+            {
+                await Task.Run(() =>
+                {
+                    if (action == "install") ViceCommand("check", game, value, mods);
+                    ViceCommand(action, game, value, mods);
+                });
+                Toast(action == "reads" ? "Leituras do ViceRPF disponíveis em Registro." : "Pacotes ViceRPF atualizados.");
+            }
+            catch (Exception ex) { Toast(ex.GetBaseException().Message, true); }
+            finally { viceBusy = false; RefreshMods(); }
+        }
+
+        static void ViceCommand(string action, string game, string value, string mods)
+        {
+            var psi = new System.Diagnostics.ProcessStartInfo(ViceExe) {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true,
+                RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
+            };
+            Func<string, string> quote = s => "\"" + s.TrimEnd('\\') + "\"";
+            psi.Arguments = "mod " + action + " " + quote(game) + (value == null ? "" : " " + quote(value)) + " --mods " + quote(mods);
+            using (var p = System.Diagnostics.Process.Start(psi))
+            {
+                var stdout = p.StandardOutput.ReadToEndAsync();
+                var stderr = p.StandardError.ReadToEndAsync();
+                p.WaitForExit();
+                string result = (stdout.Result + "\n" + stderr.Result).Trim();
+                Log.Write("ViceRPF " + action + ": " + result);
+                if (p.ExitCode != 0)
+                    throw new IOException(result.Contains("no reads of rebuilt archives")
+                        ? "Sem leitura registrada dos RPF modificados na última sessão."
+                        : "ViceRPF: consulte o erro em Registro.");
+            }
+        }
+
         bool GameOpenForMods()
         {
-            if (!session.Active && larp.Running().Length == 0) return false;
+            if (!larp.Valid) { Toast("Selecione a pasta do " + larp.PortName + " no Início.", true); return true; }
+            if (Busy) { Toast("Aguarde a operação terminar.", true); return true; }
+            if (!session.Active && !LarpInstall.AnyRunning()) return false;
             Toast("Feche o jogo antes de mexer nos mods: os arquivos estão em uso.", true);
             return true;
         }
 
         Border NativeRow(Mods.Native m, bool shadowed)
         {
-            bool loader = m.Name.Equals(Mods.LoaderFile, StringComparison.OrdinalIgnoreCase);
+            bool loader = !larp.Vodka && m.Name.Equals(Mods.LoaderFile, StringComparison.OrdinalIgnoreCase);
             var icon = new Border { Width = 40, Height = 40, CornerRadius = new CornerRadius(11), Background = Ui.B("Field"), Child = Ui.Icon(loader ? Glyph.Download : Glyph.Chip, 16, m.On ? "Orange" : "Sub") };
             ((TextBlock)icon.Child).HorizontalAlignment = HorizontalAlignment.Center;
             string where = m.Dir.StartsWith(larp.Folder, StringComparison.OrdinalIgnoreCase) ? m.Dir.Substring(larp.Folder.Length).TrimStart('\\') : m.Dir;
@@ -427,6 +508,7 @@ namespace DuckLauncher2
             {
                 if (GameOpenForMods()) return;
                 if (!await Confirm("Remover este mod?", "\"" + m.Name + "\" vai para a Lixeira.", "Remover", true)) return;
+                if (GameOpenForMods()) return;
                 try
                 {
                     Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(m.File, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
@@ -463,17 +545,16 @@ namespace DuckLauncher2
 
         void AddNativeMod()
         {
-            if (!larp.Valid) { Toast("Larp não encontrado.", true); return; }
             if (GameOpenForMods()) return;
             var d = new Microsoft.Win32.OpenFileDialog { Title = "Escolha o mod (.dll ou .asi)", Filter = "Mods nativos (*.dll;*.asi)|*.dll;*.asi", Multiselect = true };
-            if (d.ShowDialog(this) != true) return;
+            if (d.ShowDialog(this) != true || GameOpenForMods()) return;
             int added = 0;
             foreach (var f in d.FileNames)
             {
                 try { Mods.AddNative(larp, f); added++; Log.Write("mod adicionado: " + Path.GetFileName(f)); }
                 catch (Exception ex) { Toast("Não adicionei " + Path.GetFileName(f) + ": " + ex.Message, true); }
             }
-            if (added > 0) Toast(added + (added == 1 ? " mod adicionado. Entra" : " mods adicionados. Entram") + " na próxima abertura do jogo.");
+            if (added > 0) Toast(added + (added == 1 ? " mod adicionado." : " mods adicionados.") + (cfg.Flag("mods", true) ? "" : " Ative “Carregar os mods” para usar."));
             RefreshMods();
             RefreshEnvPreview();
         }
