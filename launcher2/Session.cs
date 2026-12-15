@@ -17,7 +17,7 @@ namespace DuckLauncher2
     sealed class SessionResult
     {
         public DateTime Started, Ended;
-        public bool Crashed;
+        public bool Crashed, Vodka;
         public string Summary = "", Detail = "", LogCopy = "";
     }
 
@@ -61,46 +61,54 @@ namespace DuckLauncher2
         public string Start()
         {
             if (Active) return "O jogo já está abrindo.";
-            if (!Larp.Valid) return "Pasta do Larp inválida: não achei bin\\larp.exe.";
+            if (!Larp.Valid || cfg.Vodka != Larp.Vodka) return "Confira a pasta e o perfil do " + Larp.PortName + ".";
             string title = Path.Combine(cfg.Game, Paths.TitleExe);
             if (cfg.Game.Length == 0 || !File.Exists(title)) return "Pasta do jogo inválida: não achei " + Paths.TitleExe + ".";
-            foreach (var name in new[] { "larp", "hzducknvidia-enhanced", "hzducknvidia", "victory" })
-            {
-                var open = Process.GetProcessesByName(name);
-                foreach (var p in open) p.Dispose();
-                if (open.Length > 0) return "Já existe um jogo aberto (" + name + ".exe). Feche-o primeiro.";
-            }
+            if (LarpInstall.AnyRunning()) return "Já existe um port aberto. Feche-o antes de jogar.";
             try
             {
+                if (Larp.Vodka) VodkaPort.CheckReady(Larp);
                 Directory.CreateDirectory(Larp.Cache);
                 Directory.CreateDirectory(Larp.Data);
                 Directory.CreateDirectory(Larp.Logs);
                 KeepOldLog();
                 // game-dir.txt, for the package's own series-x.cmd
                 string gd = Path.Combine(Larp.Folder, "game-dir.txt");
-                if (!File.Exists(gd) || File.ReadAllText(gd).Trim() != cfg.Game) File.WriteAllText(gd, cfg.Game, new UTF8Encoding(false));
+                if (!Larp.Vodka && (!File.Exists(gd) || File.ReadAllText(gd).Trim() != cfg.Game)) File.WriteAllText(gd, cfg.Game, new UTF8Encoding(false));
 
-                var args = new StringBuilder("run \"" + title + "\" --execute");
-                if (!cfg.Flag("intro", false)) args.Append(" -- -skipToIIS");
+                string args = BuildArguments(cfg, Larp);
                 string command = "\"" + Larp.Exe + "\" " + args + " > \"" + Larp.PlayLog + "\" 2>&1";
                 var psi = new ProcessStartInfo(Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe", "/d /s /c \"" + command + "\"")
                 {
                     UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Larp.Folder,
                 };
-                foreach (var key in psi.EnvironmentVariables.Keys.Cast<string>().Where(k => k.StartsWith("LARP_", StringComparison.OrdinalIgnoreCase)).ToList())
-                    psi.EnvironmentVariables.Remove(key);
-                foreach (var kv in BuildEnv(cfg, Larp)) psi.EnvironmentVariables[kv.Key] = kv.Value;
+                ApplyEnvironment(psi, cfg, Larp);
 
+                TrainerLoaded = false; TrainerNote = "";
                 wantTrainer = cfg.Flag("trainer", true);
-                if (wantTrainer) TrainerFiles.Sync();
+                if (wantTrainer)
+                {
+                    try { TrainerFiles.Sync(Larp, false); }
+                    catch (Exception ex)
+                    {
+                        wantTrainer = false;
+                        TrainerNote = ex.Message;
+                        Log.Write("Não preparei o Duck Trainer: " + TrainerNote);
+                    }
+                }
                 savesBefore = SaveManager.Current(Larp).Newest;
                 sawGame = injectTried = userStop = false;
-                TrainerLoaded = false; TrainerNote = ""; fault = ""; Fps = "";
+                fault = ""; Fps = "";
                 PipelinesLeft = PipelinesTotal = -1;
                 logPos = 0; logPending = ""; decoder = Encoding.UTF8.GetDecoder();
                 menuSince = DateTime.MinValue;
+                if (!Larp.Vodka && cfg.Flag("afterburner_osd", false))
+                {
+                    StartMonitor("RivaTuner Statistics Server", "RTSS");
+                    StartMonitor("MSI Afterburner", "MSIAfterburner");
+                }
                 Started = launched = DateTime.Now;
-                Log.Write("> larp.exe " + args);
+                Log.Write("> " + Larp.ExeName + " " + args);
                 wrapper = Process.Start(psi);
                 Phase = Phase.Starting;
                 Say("Abrindo o " + Larp.Name + "...");
@@ -115,8 +123,51 @@ namespace DuckLauncher2
             }
         }
 
-        // What larp.exe is started with: the package's folders and the Advanced page's choices. Everything else
-        // (frame rate, upscaler, console, stream budget...) is read by Larp from its own files, as F10 leaves them.
+        static void StartMonitor(string folder, string name)
+        {
+            try
+            {
+                var running = Process.GetProcessesByName(name);
+                foreach (var p in running) p.Dispose();
+                if (running.Length != 0) return;
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), folder);
+                string exe = Path.Combine(dir, name + ".exe");
+                if (!File.Exists(exe)) { Log.Write("OSD: não encontrei " + exe); return; }
+                using (var p = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = dir, UseShellExecute = true }))
+                    Log.Write("OSD: iniciado " + name);
+            }
+            catch (Exception ex) { Log.Write("OSD: " + name + ": " + ex.Message); }
+        }
+
+        public static string BuildArguments(Config cfg, LarpInstall port)
+        {
+            var args = new StringBuilder("run \"" + Path.Combine(cfg.Game, Paths.TitleExe) + "\" --execute");
+            if (port.Vodka)
+            {
+                // VODKA has no LarpCity menu_style.ini reader. Never interpolate arbitrary INI text into cmd.
+                var menu = new IniDoc(port.MenuIni);
+                args.Append(menu.Get("console") == "series-s" ? " --console series-s" : " --console series-x");
+                foreach (string key in new[] { "stream_budget", "card_budget" })
+                {
+                    string value = menu.Get(key);
+                    if (Regex.IsMatch(value ?? "", @"^[1-9][0-9]{0,5}$"))
+                        args.Append(" --").Append(key.Replace('_', '-')).Append(' ').Append(value);
+                }
+            }
+            if (!cfg.Flag("intro", false)) args.Append(" -- -skipToIIS");
+            return args.ToString();
+        }
+
+        public static void ApplyEnvironment(ProcessStartInfo psi, Config cfg, LarpInstall port)
+        {
+            // Never inherit a mod directory or trainer options from another profile.
+            var prefixes = new[] { "LARP_", "VODKA_", "SHVI_", "DUCK_", "OPENRAGE_", "VICERPF_", "VISE_" };
+            foreach (string key in psi.EnvironmentVariables.Keys.Cast<string>().ToArray())
+                if (prefixes.Any(prefix => key.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                    psi.EnvironmentVariables.Remove(key);
+            foreach (var kv in BuildEnv(cfg, port)) psi.EnvironmentVariables[kv.Key] = kv.Value;
+        }
+
         public static List<KeyValuePair<string, string>> BuildEnv(Config cfg, LarpInstall larp)
         {
             var env = new List<KeyValuePair<string, string>>();
@@ -127,23 +178,47 @@ namespace DuckLauncher2
             add("LARP_FSR_PATH", Path.Combine(larp.Bin, "fsr"));
             string threads = cfg.Get("threads", "auto");
             if (threads != "auto") add("LARP_PRELOAD_THREADS", threads);
+            if (cfg.Flag("dred", false)) add("LARP_D3D12_DRED", "1");
+            // Read by the trainer once at startup, independent of the port's native mod loader.
+            if (cfg.Flag("trainer", true) && cfg.Flag("vehicle_spawn", true)) add("SHVI_EXPERIMENTAL_VEHICLE", "1");
+            // Both ports scan their own mods folder. VODKA treats LARP_MODS_DIR as an additional path.
+            if (!cfg.Flag("mods", true)) add("LARP_NO_MODS", "1");
+            if (larp.Vodka)
+            {
+                var menu = new IniDoc(larp.MenuIni);
+                var settings = new IniDoc(larp.SettingsIni);
+                add("LARP_GAME_DIR", cfg.Game);
+                add("LARP_SHADER_REPLACE", Path.Combine(larp.Bin, "shader-replace"));
+                add("LARP_STREAMLINE_DIR", Path.Combine(larp.Bin, "streamline"));
+                add("LARP_XESS_PATH", Path.Combine(larp.Bin, "xess"));
+                add("LARP_MNK_BINDINGS", Path.Combine(larp.Data, "bindings.ini"));
+                add("LARP_RT", "hardware");
+                add("LARP_ULTRAWIDE", "0");
+                add("LARP_LOG", "info");
+                add("NO_COLOR", "1");
+                string prompts = menu.Get("prompts"), panel = menu.Get("perf_overlay");
+                if (new[] { "auto", "xbox", "playstation", "keys" }.Contains(prompts)) add("LARP_PROMPTS", prompts);
+                if (new[] { "0", "mini", "1" }.Contains(panel)) add("LARP_PERF_OVERLAY", panel);
+                string mult = settings.Get("frame_generation");
+                if (settings.Get("frame_generator") == "xess" && new[] { "2x", "3x", "4x" }.Contains(mult))
+                    add("LARP_XESS_FG", mult.Substring(0, 1));
+                string resolution = settings.Get("resolution");
+                if (VodkaPort.NativeSizes.Contains(resolution)) add("LARP_RESOLUTION", resolution);
+                add("VISE_XINPUT_NO_BOOTSTRAP", "1");
+                return env;
+            }
             string wave = cfg.Get("wave", "auto");
             if (wave != "auto") add("LARP_HOST_MAX_WAVE", wave);
-            if (cfg.Flag("dred", false)) add("LARP_D3D12_DRED", "1");
             if (cfg.Flag("hdr", false)) add("LARP_HDR", "1");
-            // The Duck Trainer creates vehicles only when the game starts with this (its own opt-in, read once when
-            // it loads): without it "Spawn vehicle" and the preview show as blocked.
-            if (cfg.Flag("trainer", true) && cfg.Flag("vehicle_spawn", true)) add("SHVI_EXPERIMENTAL_VEHICLE", "1");
-            // The Mods page (developer mode). Larp loads every .dll / .asi of its mods folders unless told not to.
-            if (MainWindow.ModsPageReady && !cfg.Flag("mods", true)) add("LARP_NO_MODS", "1");
-            else if (Mods.LoaderActive(larp) && cfg.Game.Length > 0) add("OPENRAGE_GAME_DIR", cfg.Game);   // where openrage's loader finds <game>\mods
-            if (MainWindow.ModsPageReady && cfg.Flag("dev_mode", false) && cfg.Flag("duck_dev", false) && cfg.Flag("trainer", true)) add("DUCK_DEV", "1");
+            if (cfg.Flag("mods", true) && Mods.LoaderActive(larp) && cfg.Game.Length > 0) add("OPENRAGE_GAME_DIR", cfg.Game);
+            if (cfg.Flag("dev_mode", false) && cfg.Flag("duck_dev", false) && cfg.Flag("trainer", true)) add("DUCK_DEV", "1");
             foreach (var raw in cfg.ExtraEnv.Split('\n'))
             {
                 string line = raw.Trim();
                 int eq = line.IndexOf('=');
                 if (eq <= 0 || line.StartsWith("#") || line.StartsWith(";")) continue;
                 string k = line.Substring(0, eq).Trim();
+                if (k.Equals("LARP_NO_MODS", StringComparison.OrdinalIgnoreCase)) continue;
                 if (Regex.IsMatch(k, @"^[A-Za-z_][A-Za-z0-9_]*$")) add(k, line.Substring(eq + 1).Trim());
             }
             return env;
@@ -197,7 +272,7 @@ namespace DuckLauncher2
                     game.Refresh();
                     string caption = "";
                     try { caption = game.MainWindowTitle ?? ""; } catch { }
-                    var m = Regex.Match(caption, @"(\d+(?:\.\d+)?) fps");
+                    var m = Regex.Match(caption, @"(\d+(?:\.\d+)?)\s*fps", RegexOptions.IgnoreCase);
                     Fps = m.Success ? m.Groups[1].Value : "";
                     bool atMenu = m.Success && TitleMapped(game);
                     if (atMenu && menuSince == DateTime.MinValue) menuSince = DateTime.Now;
@@ -245,9 +320,10 @@ namespace DuckLauncher2
             injectTried = true;
             try
             {
+                TrainerFiles.CheckProfile(Larp);
                 if (HasModule(game, "duck_trainer.asi")) { TrainerLoaded = true; return; }
                 Log.Write("menu detectado: carregando o Duck Trainer...");
-                int rc = Injector.Load(game.Id, Paths.TrainerCore, Path.Combine(Paths.TrainerRoot, Paths.TitleExe));
+                int rc = Injector.Load(game.Id, Larp.TrainerCore, Path.Combine(Larp.TrainerRoot, Paths.TitleExe));
                 for (int i = 0; i < 20 && !TrainerLoaded; i++)
                 {
                     TrainerLoaded = HasModule(game, "duck_trainer.asi");
@@ -306,7 +382,7 @@ namespace DuckLauncher2
                     }
                     m = Listed.Match(line);
                     if (m.Success) { int t = int.Parse(m.Groups[1].Value); if (t > PipelinesTotal) PipelinesTotal = t; continue; }
-                    if (line.StartsWith("larp: host GPU failure")) fault = "gpu";
+                    if (line.Contains("host GPU failure")) fault = "gpu";
                     else if ((m = Unhandled.Match(line)).Success) fault = "crash " + m.Groups[1].Value + " " + m.Groups[2].Value;
                 }
                 var l = Lines;
@@ -335,7 +411,7 @@ namespace DuckLauncher2
         {
             if (timer != null) { timer.Dispose(); timer = null; }
             ReadLog();
-            var r = new SessionResult { Started = Started, Ended = DateTime.Now };
+            var r = new SessionResult { Started = Started, Ended = DateTime.Now, Vodka = Larp.Vodka };
             int code = 0; bool known = false;
             try { if (wrapper != null && wrapper.HasExited) { code = wrapper.ExitCode; known = true; } } catch { }
             if (wrapper != null) { wrapper.Dispose(); wrapper = null; }
@@ -344,7 +420,7 @@ namespace DuckLauncher2
             {
                 r.Crashed = true;
                 r.Summary = "A placa de vídeo parou de responder ao jogo";
-                r.Detail = "O DirectX 12 perdeu o dispositivo (DXGI_ERROR_DEVICE_REMOVED, 0x887A0005). O log do Larp registra a perda, mas não o comando que a causou.";
+                r.Detail = "O DirectX 12 perdeu o dispositivo (DXGI_ERROR_DEVICE_REMOVED, 0x887A0005). Consulte o registro do " + Larp.PortName + ".";
             }
             else if (fault.StartsWith("crash"))
             {
@@ -356,7 +432,7 @@ namespace DuckLauncher2
             else if (!sawGame)
             {
                 r.Crashed = true;
-                r.Summary = "O Larp fechou antes de abrir a janela";
+                r.Summary = "O " + Larp.PortName + " fechou antes de abrir a janela";
                 r.Detail = known ? "Código de saída " + hex + ". Veja o log desta sessão." : "Veja o log desta sessão.";
             }
             else if (known && code != 0 && !userStop)
@@ -407,10 +483,11 @@ namespace DuckLauncher2
 
         public void Stop()
         {
+            var port = Larp;
             userStop = true;
             ThreadPool.QueueUserWorkItem(_ =>
             {
-                var running = Larp.Running();
+                var running = port.Running();
                 try
                 {
                     foreach (var p in running) { try { p.CloseMainWindow(); } catch { } }
@@ -426,22 +503,59 @@ namespace DuckLauncher2
     // The trainer's files: the launcher's copy (profile\shvi) kept current in the folder the game loads from.
     static class TrainerFiles
     {
-        public static bool Installed { get { return File.Exists(Paths.TrainerCore) && File.Exists(Paths.TrainerPlugin); } }
-        public static bool SourcePresent { get { return File.Exists(Path.Combine(Paths.TrainerSource, "shvi_core.dll")); } }
+        public static bool SourcePresent
+        {
+            get { return File.Exists(Path.Combine(Paths.TrainerSource, "shvi_core.dll")) && File.Exists(Path.Combine(Paths.TrainerSource, @"plugins\duck_trainer.asi")); }
+        }
+        public static bool Available(LarpInstall port)
+        {
+            return SourcePresent || (!port.Vodka && File.Exists(port.TrainerCore) && File.Exists(port.TrainerPlugin));
+        }
+
+        static readonly string[] Bundled = { "shvi_core.dll", @"plugins\duck_trainer.asi", "duck_trainer.cfg",
+            "trainer_vehicle_catalog.txt", "trainer_vehicle_presets.txt", @"natives\1794606036.json" };
+
+        public static void CheckFolders(LarpInstall port)
+        {
+            if (!port.Vodka) return;
+            if (!port.Valid) throw new IOException("Instale o VODKA antes de configurar o trainer.");
+            foreach (var dir in new[] { Path.Combine(port.Folder, "mods"), port.TrainerRoot, port.TrainerDir,
+                Path.Combine(port.TrainerDir, "plugins"), Path.Combine(port.TrainerDir, "natives") })
+                if (Directory.Exists(dir) && (File.GetAttributes(dir) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("Use uma pasta própria para o Duck Trainer no VODKA.");
+        }
+
+        public static void CheckProfile(LarpInstall port)
+        {
+            if (!port.Vodka) return;
+            CheckFolders(port);
+            if (!SourcePresent) throw new IOException("Faltam os arquivos do Duck Trainer em profile\\shvi.");
+            foreach (var file in new[] { port.TrainerCore, port.TrainerPlugin })
+            {
+                string relative = file.Substring(port.TrainerDir.Length + 1);
+                if (!File.Exists(file) || !File.ReadAllBytes(file).SequenceEqual(File.ReadAllBytes(Path.Combine(Paths.TrainerSource, relative))))
+                    throw new IOException("Reinstale os arquivos do Duck Trainer na aba Duck Trainer.");
+            }
+            foreach (var file in Directory.EnumerateFiles(Path.GetDirectoryName(port.TrainerPlugin), "*.asi"))
+                if (!file.Equals(port.TrainerPlugin, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Na pasta do Duck Trainer, só duck_trainer.asi é permitido. Outro plugin encontrado: " + Path.GetFileName(file));
+        }
 
         // Copies what is missing or older there. Settings (duck_trainer.cfg) and logs are never overwritten.
-        public static int Sync()
+        public static int Sync(LarpInstall port, bool reinstall)
         {
             int copied = 0;
             if (!SourcePresent) return 0;
-            string to = Path.Combine(Paths.TrainerRoot, "shvi");
-            foreach (var src in Directory.GetFiles(Paths.TrainerSource, "*", SearchOption.AllDirectories))
+            CheckFolders(port);
+            string to = port.TrainerDir;
+            var sources = Bundled.Select(f => Path.Combine(Paths.TrainerSource, f)).Where(File.Exists);
+            foreach (var src in sources)
             {
                 string name = Path.GetFileName(src).ToLowerInvariant();
                 if (name.Contains(".bak") || name.EndsWith(".log")) continue;
                 string dst = Path.Combine(to, src.Substring(Paths.TrainerSource.Length + 1));
                 bool settings = name.EndsWith(".cfg") || name.EndsWith(".txt");
-                if (File.Exists(dst) && (settings || File.GetLastWriteTimeUtc(dst) >= File.GetLastWriteTimeUtc(src))) continue;
+                if (File.Exists(dst) && (settings || (!reinstall && File.GetLastWriteTimeUtc(dst) >= File.GetLastWriteTimeUtc(src)))) continue;
                 try
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(dst));
@@ -519,7 +633,7 @@ namespace DuckLauncher2
                         var loadLibrary = GetProcAddress(GetModuleHandleW("kernel32.dll"), "LoadLibraryW");
                         Run(h, loadLibrary, Put(h, Encoding.Unicode.GetBytes(coreDll + "\0")), 30000);
                         core = Module(p, isCore);
-                        if (core == null) throw new Exception("o núcleo do trainer não carregou no Larp");
+                        if (core == null) throw new Exception("o núcleo do trainer não carregou no jogo");
                     }
                     local = LoadLibraryExW(coreDll, IntPtr.Zero, 1);  // DONT_RESOLVE_DLL_REFERENCES: only to find the export
                     var export = local == IntPtr.Zero ? IntPtr.Zero : GetProcAddress(local, "victory_on_title_mapped");

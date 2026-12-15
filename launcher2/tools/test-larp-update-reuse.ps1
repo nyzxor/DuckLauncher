@@ -10,7 +10,9 @@ New-Item -ItemType Directory "$old\bin","$td\saves\u\v1","$td\storage\c","$old\c
 Set-Content "$old\bin\larp.exe" 'old'; Set-Content "$old\BUILD.txt" 'LarpCity v1.2.4 - Windows NVIDIA (FULL)'; Set-Content "$td\saves\u\v1\0" ('save '*300); Set-Content "$td\storage\c\x" 'st'; Set-Content "$td\settings.ini" '[picture]'; Set-Content "$old\game-dir.txt" 'D:\Jogo'; Set-Content "$old\cache\p.bin" 'cache'
 # the newer version, as the installer leaves it: the package, no saves
 Set-Content "$new\bin\larp.exe" 'new'; Set-Content "$new\BUILD.txt" 'LarpCity v9.9.9 - Windows NVIDIA (FULL)'
-Copy-Item "$env:LOCALAPPDATA\HZDuck\ports\larp-v1.3.0\bin\update-from-old-folder.ps1" "$new\bin\"
+$installed=Join-Path $PSScriptRoot '..\..\installer\stage\larp\Larp'
+if (!(Test-Path -LiteralPath "$installed\bin\update-from-old-folder.ps1")) { $installed=$larpType.GetMethod('Detect',$flags).Invoke($null,$null) }
+Copy-Item -LiteralPath (Join-Path $installed 'bin\update-from-old-folder.ps1') -Destination "$new\bin\"
 $json='{"tag_name":"v9.9.9","assets":[{"url":"https://api.github.com/repos/larpcity/larp/releases/assets/2","name":"larp-v9.9.9-windows-FULL.zip","size":7,"digest":"sha256:'+('b'*64)+'","browser_download_url":"https://github.com/larpcity/larp/releases/download/v9.9.9/larp-v9.9.9-windows-FULL.zip"}]}'
 $r=$upd.GetMethod('Parse',$flags).Invoke($null,[object[]]@($json, $false))
 $larp=[Activator]::CreateInstance($larpType,$flags,$null,@($old),$null)

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -81,7 +82,7 @@ namespace DuckLauncher2
             string tmp = path + ".tmp";
             try
             {
-                var sizes = new Dictionary<string, long>();
+                var hashes = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
                 using (var fs = new FileStream(tmp, FileMode.Create))
                 using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
                 {
@@ -92,9 +93,12 @@ namespace DuckLauncher2
                         e.LastWriteTime = System.IO.File.GetLastWriteTime(f);
                         using (var src = new FileStream(f, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                         using (var dst = e.Open())
+                        using (var sha = SHA256.Create())
+                        using (var hashed = new CryptoStream(dst, sha, CryptoStreamMode.Write))
                         {
-                            src.CopyTo(dst);
-                            sizes[rel] = src.Length;
+                            src.CopyTo(hashed);
+                            hashed.FlushFinalBlock();
+                            hashes.Add(rel, sha.Hash);
                         }
                     }
                     var meta = zip.CreateEntry("backup.txt");
@@ -106,10 +110,13 @@ namespace DuckLauncher2
                 }
                 using (var zip = ZipFile.OpenRead(tmp))
                 {
-                    foreach (var kv in sizes)
+                    foreach (var kv in hashes)
                     {
                         var e = zip.GetEntry(kv.Key);
-                        if (e == null || e.Length != kv.Value) throw new Exception("O backup não conferiu (" + kv.Key + ").");
+                        if (e == null) throw new Exception("Arquivo ausente no backup: " + kv.Key);
+                        using (var sha = SHA256.Create())
+                        using (var input = e.Open())
+                            if (!sha.ComputeHash(input).SequenceEqual(kv.Value)) throw new Exception("O backup não conferiu (" + kv.Key + ").");
                     }
                 }
                 System.IO.File.Move(tmp, path);
@@ -172,6 +179,7 @@ namespace DuckLauncher2
             Directory.CreateDirectory(data);
             string stage = Path.Combine(data, ".restaurando-" + Guid.NewGuid().ToString("N").Substring(0, 8));
             string aside = Path.Combine(data, ".anterior-" + Guid.NewGuid().ToString("N").Substring(0, 8));
+            bool committed = false;
             try
             {
                 int n = 0;
@@ -183,26 +191,31 @@ namespace DuckLauncher2
                         string rel = e.FullName.Replace('/', '\\');
                         if (rel.EndsWith("\\") || !Roots.Any(r => rel.StartsWith(r + "\\", StringComparison.OrdinalIgnoreCase))) continue;
                         string to = Path.GetFullPath(Path.Combine(stage, rel));
-                        if (!to.StartsWith(stageFull, StringComparison.OrdinalIgnoreCase)) throw new Exception("Backup com caminho inválido: " + e.FullName);
+                        if (!to.StartsWith(stageFull, StringComparison.OrdinalIgnoreCase) || rel.Split('\\').Contains("..") || rel.Contains(":"))
+                            throw new Exception("Backup com caminho inválido: " + e.FullName);
                         Directory.CreateDirectory(Path.GetDirectoryName(to));
-                        e.ExtractToFile(to, true);
+                        e.ExtractToFile(to, false);
                         n++;
                     }
                 }
                 if (n == 0 || !Directory.Exists(Path.Combine(stage, "saves"))) throw new Exception("Esse backup não tem a pasta saves.");
                 Directory.CreateDirectory(aside);
-                foreach (var root in Roots)
-                {
-                    string cur = Path.Combine(data, root);
-                    if (Directory.Exists(cur)) Directory.Move(cur, Path.Combine(aside, root));
-                }
+                var placed = new List<string>();
                 try
                 {
                     foreach (var root in Roots)
                     {
-                        string from = Path.Combine(stage, root);
-                        if (Directory.Exists(from)) Directory.Move(from, Path.Combine(data, root));
+                        string cur = Path.Combine(data, root);
+                        if (Directory.Exists(cur)) Directory.Move(cur, Path.Combine(aside, root));
                     }
+                    foreach (var root in Roots)
+                    {
+                        string from = Path.Combine(stage, root);
+                        if (!Directory.Exists(from)) continue;
+                        Directory.Move(from, Path.Combine(data, root));
+                        placed.Add(root);
+                    }
+                    committed = true;
                 }
                 catch
                 {
@@ -210,16 +223,18 @@ namespace DuckLauncher2
                     foreach (var root in Roots)
                     {
                         string cur = Path.Combine(data, root), old = Path.Combine(aside, root);
-                        try { if (Directory.Exists(cur)) Directory.Delete(cur, true); } catch { }
+                        try { if (placed.Contains(root)) Directory.Move(cur, Path.Combine(stage, root)); } catch { }
                         try { if (Directory.Exists(old)) Directory.Move(old, cur); } catch { }
                     }
+                    // Delete only an empty rollback folder. Keep any old files if Windows locked a move.
+                    try { Directory.Delete(aside); } catch { }
                     throw;
                 }
             }
             finally
             {
                 try { if (Directory.Exists(stage)) Directory.Delete(stage, true); } catch { }
-                try { if (Directory.Exists(aside)) Directory.Delete(aside, true); } catch { }
+                try { if (committed && Directory.Exists(aside)) Directory.Delete(aside, true); } catch { }
             }
         }
 

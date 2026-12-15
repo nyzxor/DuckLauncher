@@ -1,5 +1,6 @@
 ﻿# Draws the installer's artwork (original: neon sunset, palms, skyline, the Duck logo) into art\.
 #   side.png   left of the Welcome and Finish pages   back.png   behind every page   small.png   top right corner
+param([string]$FontPath)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $here = $PSScriptRoot
@@ -7,7 +8,8 @@ $art = Join-Path $here 'art'
 $src = Join-Path (Split-Path -Parent $here) 'launcher-src'
 New-Item -ItemType Directory $art -Force | Out-Null
 $fonts = New-Object Drawing.Text.PrivateFontCollection
-$fonts.AddFontFile((Join-Path $src 'pricedown.ttf'))
+if (!$FontPath) { $FontPath = Join-Path $src 'pricedown.ttf' }
+$fonts.AddFontFile($FontPath)
 $price = $fonts.Families[0]
 $logo = [Drawing.Image]::FromFile((Join-Path $src 'logo.png'))
 $rnd = New-Object Random 6
@@ -156,9 +158,9 @@ $tb = New-Object Drawing.SolidBrush (C 255 'FFC400'); $g.FillRectangle($tb, - $W
 $kb = New-Object Drawing.SolidBrush (C 255 '0A0510')
 for ($x = - $W; $x -lt $W; $x += 34) { $q = New-Object Drawing.PointF[] 4; $q[0] = New-Object Drawing.PointF $x, -19; $q[1] = New-Object Drawing.PointF ($x + 9), -19; $q[2] = New-Object Drawing.PointF ($x + 3), -12; $q[3] = New-Object Drawing.PointF ($x - 6), -12; $g.FillPolygon($kb, $q)
     $q[0] = New-Object Drawing.PointF $x, 12; $q[1] = New-Object Drawing.PointF ($x + 9), 12; $q[2] = New-Object Drawing.PointF ($x + 3), 19; $q[3] = New-Object Drawing.PointF ($x - 6), 19; $g.FillPolygon($kb, $q) }
-$tf = New-Object Drawing.Font 'Segoe UI', 11.5, ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
+$tf = New-Object Drawing.Font 'Segoe UI', 12, ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
 $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
-$g.DrawString('2.1  //  LARPCITY 1.3.0  //  DUCK TRAINER  //  2.1  //  LARPCITY 1.3.0  //  DUCK TRAINER', $tf, $kb, 0, 0, $fmt)
+$g.DrawString(' //   LARPCITY    +    VODKA    //    DUCK TRAINER    // ', $tf, $kb, 0, 0, $fmt)
 $kb.Dispose(); $tf.Dispose(); $g.Restore($state)
 Grain $g $W $H 9000 16
 $g.Dispose(); $b.Save((Join-Path $art 'side.png'), [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()

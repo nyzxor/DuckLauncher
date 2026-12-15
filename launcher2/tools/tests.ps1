@@ -90,7 +90,7 @@ public static class Tests {
     }
 }}
 '@
-$code = (Get-Content -Raw (Join-Path $src 'Core.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Gpu.cs')) + "`n" + (Get-Content -Raw (Join-Path $src 'Saves.cs')) + "`n" + $harness
+$code = (('Core.cs','Gpu.cs','Saves.cs','VodkaBuild.cs' | ForEach-Object { Get-Content -Raw -Encoding UTF8 (Join-Path $src $_) }) -join "`n") + "`n" + $harness
 # one file, so the `using` lines of each part come first
 $usings = [regex]::Matches($code, '(?m)^using [\w.]+;\s*$') | ForEach-Object { $_.Value.Trim() } | Sort-Object -Unique
 $code = ($usings -join "`n") + "`n" + [regex]::Replace($code, '(?m)^using [\w.]+;[ \t]*\r?\n', '')

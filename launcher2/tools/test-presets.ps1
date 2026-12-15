@@ -10,6 +10,8 @@ $win = $asm.GetType('DuckLauncher2.MainWindow')
 $script:checks = 0; $script:failed = 0
 function Check([bool]$ok, [string]$what) { $script:checks++; if (-not $ok) { $script:failed++; "FALHOU: $what" } }
 $names = 'PresetStable', 'PresetSmooth', 'PresetSmoothAmd', 'PresetTopCard'
+if ($win.GetField('Preset5070Ti', $flags)) { $names += 'Preset5070Ti' }
+if ($win.GetField('Preset5090Light', $flags)) { $names += 'Preset5090Light', 'Preset5090Balanced', 'Preset5090Quality' }
 $sets = @{}; foreach ($n in $names) { $sets[$n] = [string[]]$win.GetField($n, $flags).GetValue($null) }
 
 # 1. every line is an option of the schema, with one of its values (empty = back to default)

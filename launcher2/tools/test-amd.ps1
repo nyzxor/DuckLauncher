@@ -43,6 +43,9 @@ try {
     $n = Larp "$dir\n"; $a = Larp "$dir\a"
     Check (-not $n.Amd -and $n.Name -eq 'LarpCity v1.3.0') "pacote NVIDIA reconhecido ($($n.Name))"
     Check ($a.Amd -and $a.Name -like 'LarpCity v1.3.0*AMD' -and $a.Name -notlike '*-amd*') "pacote AMD reconhecido ($($a.Name))"
+    Set-Content "$dir\a\BUILD.txt" 'LarpCity v1.3.1 - Windows AMD (FULL)'
+    $newAmd = Larp "$dir\a"
+    Check ($newAmd.Amd -and $newAmd.Name -like 'LarpCity v1.3.1*AMD') 'pacote AMD 1.3.1 reconhecido sem sufixo no numero'
     Check ($larpType.GetMethod('VersionOf', $flags).Invoke($null, @($a.Version)) -eq $larpType.GetMethod('VersionOf', $flags).Invoke($null, @($n.Version))) 'os dois sao a mesma versao'
 
     # --- the updater: the AMD asset of a release, not the NVIDIA one

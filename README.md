@@ -1,14 +1,9 @@
 # Duck Launcher
 
-**Launcher para Windows que abre o jogo pelo [LarpCity](https://github.com/larpcity/larp), cuida dos seus saves e carrega o Duck Trainer sozinho.**
+**Escolha entre [LarpCity](https://github.com/larpcity/larp) e [VODKA](https://github.com/skuza-oss/vodka) no Windows. Cada perfil tem seus próprios saves, configurações, cache, histórico e preferências do Duck Trainer.**
 
 <p align="center">
   <a href="https://discord.gg/kBSg7JMFTP"><img src="https://img.shields.io/badge/Discord-Entrar%20no%20servidor-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Entrar no Discord do Duck Launcher"></a>
-</p>
-
-<p align="center">
-  <img src="docs/instalador-inicio.png" alt="Instalador do Duck Launcher" width="48%">
-  <img src="docs/instalador-jogo.png" alt="Página de seleção do jogo" width="48%">
 </p>
 
 > [!IMPORTANT]
@@ -16,24 +11,41 @@
 
 ## Download
 
-**[Baixar o DuckLauncher-2.2.0-Setup.exe](../../releases/latest)**
+**[Baixar o instalador para Windows x64](../../releases/latest)** · [Novidades da versão 2.4.1](docs/release-2.4.1.md)
+
+![Duck Launcher 2.4.1 com as abas LarpCity e VODKA e o perfil VODKA pronto para jogar](docs/launcher-2.4.1.png)
+
+Na página da versão, baixe o arquivo `DuckLauncher-2.4.1-Setup.exe`. Para conferir o download no PowerShell, compare o resultado deste comando com o arquivo `.sha256` da mesma versão:
+
+```powershell
+Get-FileHash .\DuckLauncher-2.4.1-Setup.exe -Algorithm SHA256
+```
 
 **Deu erro?** Abra um ticket no nosso [Discord](https://discord.gg/kBSg7JMFTP), dizendo a sua placa de vídeo e o que apareceu na tela.
 
-Se o Windows avisar que o editor é desconhecido, clique em **Mais informações** e em **Executar assim mesmo**.
+O certificado de assinatura do projeto é autoassinado. O Windows pode mostrar o editor como desconhecido.
 
 ## O que vem
 
-- **Duck Launcher:** botão JOGAR, opções gráficas em português com presets (Estável, Fluido, RTX 5090 · Máximo) e backup dos saves. Uma instalação nova começa no Estável.
-- **LarpCity v1.3.0:** pacote oficial para placas **NVIDIA** ou **AMD Radeon**. O instalador lê a sua placa, escolhe o pacote certo e diz como o jogo deve rodar no seu PC.
-- **Duck Trainer:** menu do `F4` (ou `LB` + `RB` no controle), com o gerador de veículos liberado.
+- **Duck Launcher:** botão JOGAR, opções gráficas em português e backup dos saves. O perfil inicial usa o preset Estável. Também há o Fluido e, nas placas NVIDIA, os presets RTX 5070 Ti · 1080p / 60 e RTX 5090 · Máximo.
+- **LarpCity v1.3.1:** o instalador detecta a placa e sugere o pacote oficial **NVIDIA** ou **AMD Radeon**. Você pode trocar a seleção em **Seu PC**.
+- **VODKA v0.7.4:** pacote oficial **Win64** da skuza. No primeiro uso, clique em **Preparar** para baixar e verificar os componentes gráficos e de controle.
+- **Duck Trainer:** disponível nos dois ports. Abra com `F4` ou `LB` + `RB` no controle.
+- **Mods:** a aba fica disponível nos dois perfis. O Duck Trainer é o único plugin incluído no instalador.
 - **Comunidade:** quantas pessoas estão com o launcher aberto agora (anônimo, dá para desligar) e o botão do Discord.
-- **Atualização do Larp:** quando sai versão oficial nova, aparece o botão **Atualizar**: um clique baixa, confere e instala, levando os seus saves.
-- **Mods:** em breve.
+- **Atualizações dos ports:** o launcher consulta as versões estáveis oficiais do perfil escolhido. Ao confirmar, ele faz backup dos saves, verifica o SHA-256 do pacote e prepara a nova versão em outra pasta.
+
+## Como usar seus mods
+
+1. Com o jogo fechado, escolha **LarpCity** ou **VODKA** e abra **Mods**.
+2. Clique em **Adicionar mod...** para copiar arquivos `.dll` ou `.asi`. Para mods com pastas de dados, use **Abrir pasta** e siga as instruções do autor. Clique em **Atualizar lista** após copiar os arquivos.
+3. Ligue ou desligue cada plugin na lista. **Carregar os mods** controla todos os plugins do perfil na próxima partida. Para desligar também o **Duck Trainer**, use o interruptor no **Início**.
+
+O VODKA lê os plugins diretamente em `mods` ao lado de `vodka.exe`. Ao atualizar o port, os plugins ficam na versão anterior. Adicione os compatíveis à nova versão. O LarpCity também lê `bin\mods` e `%LOCALAPPDATA%\larp\mods`.
 
 ## Desempenho medido
 
-Números de dois PCs reais, com o LarpCity v1.3.0. "Base" é o que o jogo roda de fato; a geração de quadros multiplica isso na tela.
+Medições anteriores com o **LarpCity v1.3.0**. "Base" é o que o jogo roda de fato; a geração de quadros multiplica isso na tela.
 
 | PC | Configuração | Resultado |
 | --- | --- | --- |
@@ -58,12 +70,16 @@ Windows 10 ou 11 de 64 bits, placa NVIDIA ou AMD Radeon e de 27 a 48 GB somando 
 
 ## Como instalar
 
-1. Abra o instalador e aponte o `game_scarlett_master.exe` da sua cópia.
-2. Conclua e clique em **JOGAR**.
+1. Feche o jogo e o launcher. Abra o instalador e confira a placa em **Seu PC**. A escolha NVIDIA/AMD só afeta o LarpCity.
+2. Indique o `game_scarlett_master.exe` da sua cópia e escolha a pasta do launcher.
+3. Selecione o **Perfil inicial**. Os dois ports ficam disponíveis nas abas do launcher.
+4. No VODKA, clique em **Preparar** se os componentes ainda não estiverem instalados. Essa etapa requer internet. Quando terminar, clique em **Jogar**.
 
-Na primeira abertura o Larp compila os shaders, o que pode levar até uma hora. Depois disso o jogo abre rápido.
+Cada port compila seus próprios shaders na primeira abertura. Deixe a compilação terminar. Para trocar de perfil, feche o jogo e selecione a outra aba.
 
-Já tem uma versão anterior? Instale por cima: opções, backups e saves continuam, e o launcher oferece levar os seus saves para o LarpCity novo.
+**Atualizando uma instalação anterior?** Escolha a mesma pasta do launcher. Os perfis em uso continuam apontando para as instalações que contêm seus saves. Para migrar para a versão nova de um port, confirme a atualização no launcher.
+
+**Quer jogar com o mesmo progresso no outro port?** Selecione a aba de destino, entre em **Saves** e clique em **Importar do LarpCity** ou **Importar do VODKA**. Isso cria uma cópia na lista de backups. Clique em **Restaurar** para usá-la. Os saves seguem independentes depois da cópia.
 
 ## Comunidade
 
@@ -73,18 +89,23 @@ Novidades, ajuda e sugestões: **[Discord do Duck Launcher](https://discord.gg/k
 
 ## Compilar
 
-Precisa do [Inno Setup 7](https://jrsoftware.org/isinfo.php).
+No Windows x64, use o Windows PowerShell 5.1 e o [Inno Setup 7](https://jrsoftware.org/isinfo.php). Execute na raiz do repositório:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File launcher2\build.ps1   # o launcher
-powershell -ExecutionPolicy Bypass -File installer\build.ps1   # o instalador (baixa o Larp sozinho)
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
+powershell -NoProfile -STA -ExecutionPolicy Bypass -File installer\test-setup.ps1
 ```
+
+O build baixa os três ZIPs oficiais, verifica os hashes, compila o launcher e assina o instalador. Na primeira execução, `installer\sign.ps1` cria um certificado local se necessário. O instalador e seu `.sha256` ficam em `installer\output`. Para compilar apenas o launcher, use `launcher2\build.ps1`.
+
+O teste compila uma variante isolada do instalador, sem atalhos ou registro de desinstalação. Ele usa pastas temporárias e um arquivo de jogo fictício. Acrescente `-Download` a `test-setup.ps1` para verificar também o download real dos componentes do VODKA e a mudança do botão **Preparar** para **Jogar**.
 
 ## Créditos e licenças
 
 | Projeto | Licença | Autor |
 | --- | --- | --- |
 | [LarpCity (larp)](https://github.com/larpcity/larp) | GPL-3.0 | LarpCity |
+| [VODKA](https://github.com/skuza-oss/vodka) | GPL-3.0 | skuza e colaboradores |
 | ScriptHook VI | — | runtime de scripts usado pelo trainer |
 | MinHook | BSD-2-Clause | Tsuda Kageyu |
 | gta6-mod-sdk | MIT | KillianG |
@@ -92,7 +113,7 @@ powershell -ExecutionPolicy Bypass -File installer\build.ps1   # o instalador (b
 | Fonte Pricedown | — | Typodermic Fonts |
 | Logo do Discord | CC0 ([Simple Icons](https://simpleicons.org)) | marca da Discord Inc. |
 
-O LarpCity vai no instalador como binário oficial, sem alterações; o código-fonte dele está no [repositório do projeto](https://github.com/larpcity/larp). Os textos das licenças ficam na pasta `licencas`.
+Código-fonte dos binários oficiais incluídos: [LarpCity NVIDIA](https://github.com/larpcity/larp/tree/01a5913403c77f5f86823079791e963f92998daf), [LarpCity AMD](https://github.com/larpcity/larp/tree/87f901788e88df0760a3dc486fed022a2755e2e5) e [VODKA Win64](https://github.com/skuza-oss/vodka/tree/v0.7.4). Os textos das licenças ficam em `licencas` e nas pastas dos ports.
 
 ## Aviso
 

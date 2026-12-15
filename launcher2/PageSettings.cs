@@ -33,6 +33,7 @@ namespace DuckLauncher2
 
         static readonly Dictionary<string, string> Words = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            { "xess", "Intel XeSS" },
             { "off", "Desligado" }, { "on", "Ligado" }, { "windowed", "Janela" }, { "borderless", "Tela cheia sem bordas" },
             { "series-x", "Xbox Series X" }, { "series-s", "Xbox Series S" }, { "dlss", "NVIDIA DLSS" }, { "fsr", "AMD FSR" },
             { "dittosr", "DittoSR" }, { "ditto", "DittoSR" }, { "mvfg", "MVFG (qualquer placa)" }, { "native", "Nativo" },
@@ -50,10 +51,10 @@ namespace DuckLauncher2
             bool number = double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out n);
             if (o.Key == "frame_rate" || o.Key == "desired_fps") return v + " fps";
             if (o.Key == "stream_budget" || o.Key == "card_budget") return v + " MB";
-            if (o.Key == "panel_scale" || o.Key == "panel_opacity") return v + "%";
+            if (o.Key == "panel_scale" || o.Key == "panel_opacity") return v.TrimEnd('%') + "%";
             if (o.Key == "haptics_gain") return "+" + v + " dB";
             if (o.Key == "perf_overlay" || o.Key == "panel_shown") return v == "0" ? "Desligado" : v == "1" ? "Médio" : "Pequeno";
-            if ((v == "0" || v == "1") && o.Values.Contains("0") && o.Values.Contains("1") && o.Values.Length <= 3) return v == "1" ? "Ligado" : "Desligado";
+            if ((v == "0" || v == "1") && o.Values.Contains("0") && o.Values.Contains("1") && o.Values.Length == 2) return v == "1" ? "Ligado" : "Desligado";
             string word;
             if (!number && Words.TryGetValue(v, out word)) return word;
             return v;
@@ -83,6 +84,7 @@ namespace DuckLauncher2
 
         void WriteOpts(IEnumerable<KeyValuePair<Opt, string>> changes, string said)
         {
+            if (!larp.Valid || updating) { Toast("Instale o port antes de editar as opções.", true); return; }
             if (session.Active) { Toast("Com o jogo aberto, mude pelo F10: o launcher acompanha.", true); RefreshOptions(); return; }
             try
             {
@@ -96,6 +98,7 @@ namespace DuckLauncher2
             catch (Exception ex) { Toast("Não consegui salvar: " + ex.Message, true); Log.Write("opções: " + ex); }
             RefreshOptions();
             RefreshState();
+            RefreshEnvPreview();
         }
 
         ComboBox OptionCombo(Opt o, double width)
@@ -108,7 +111,7 @@ namespace DuckLauncher2
             {
                 if (loadingOptions) return;
                 string v = Ui.Tag(c);
-                WriteOpts(new[] { new KeyValuePair<Opt, string>(o, v) }, (o.Store == "settings" ? "settings.ini" : "menu_style.ini") + ": " + o.Key + " = " + (v.Length > 0 ? v : "padrão"));
+                WriteOpts(new[] { new KeyValuePair<Opt, string>(o, v) }, Path.GetFileName(DocOf(o).FilePath) + ": " + o.Key + " = " + (v.Length > 0 ? v : "padrão"));
             };
             optionBoxes.Add(new OptionBox { Opt = o, Box = c });
             return c;
@@ -123,7 +126,7 @@ namespace DuckLauncher2
                 {
                     string v = ReadOpt(ob.Opt);
                     bool known = v.Length == 0 || ob.Box.Items.Cast<ComboBoxItem>().Any(i => string.Equals(i.Tag as string, v, StringComparison.OrdinalIgnoreCase));
-                    if (!known) ob.Box.Items.Add(Ui.Item(v, v));   // a value written by hand
+                    if (!known && !larp.Vodka) ob.Box.Items.Add(Ui.Item(v, v));   // a value written by hand
                     Ui.Select(ob.Box, v);
                 }
             }
@@ -190,7 +193,7 @@ namespace DuckLauncher2
             var held = PresetHeld(presetCards.Select(p => p.Sets), (store, key) =>
             {
                 var o = Schema.Find(store, key);
-                return o == null ? null : ReadOpt(o);
+                return o == null ? "" : ReadOpt(o);
             });
             foreach (var p in presetCards)
             {
@@ -222,7 +225,7 @@ namespace DuckLauncher2
             {
                 Background = new SolidColorBrush(Color.FromRgb(0x2B, 0x24, 0x18)), BorderBrush = Ui.B("Warn"), BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(12), Padding = new Thickness(16, 11, 16, 11), Margin = new Thickness(0, 0, 0, 14), Visibility = Visibility.Collapsed,
-                Child = Ui.H(Ui.Icon(Glyph.Info, 15, "Warn"), Ui.Text("O jogo está aberto: mude estas opções pelo F10 dentro do jogo. O launcher mostra aqui o que o F10 gravar.", 13, "Text", false, true).M(10, 0, 0, 0)),
+                Child = Ui.H(Ui.Icon(Glyph.Info, 15, "Warn"), Ui.Text(larp.Valid ? "O jogo está aberto. Use o F10 para alterar os gráficos." : "Instale o " + larp.PortName + " em Início para editar as opções.", 13, "Text", false, true).M(10, 0, 0, 0)),
             };
             runningBanners.Add(b);
             return b;
@@ -258,7 +261,7 @@ namespace DuckLauncher2
         {
             StackPanel col;
             var page = Ui.Page(out col);
-            col.Children.Add(Header("Gráficos", "As mesmas opções do menu F10 do Larp, gravadas nos arquivos dele. O que você muda aqui vale na próxima abertura; o que muda no F10 aparece aqui."));
+            col.Children.Add(Header("Gráficos · " + larp.PortName, "As alterações valem na próxima abertura deste port. O launcher também acompanha os ajustes salvos pelo F10."));
             col.Children.Add(RunningBanner());
 
             var panel = new StackPanel();
@@ -266,19 +269,20 @@ namespace DuckLauncher2
             col.Children.Add(panel);
 
             // presets
+#if RTX5090_EDITION
+            panel.Children.Add(Ui.Text("Feito para o Babyporo · RTX 5090", 18, "Text", true).M(0, 0, 0, 12));
+#endif
             var presets = Ui.Columns("*", "*");
             presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            presets.Margin = new Thickness(-6, 0, -6, 14);
+            presets.Margin = new Thickness(-6, -6, -6, 8);
             presets.Children.Add(Preset("Estável", "30 fps, sem geração de quadros", Glyph.Shield, PresetStable).At(0, 0));
             // the AMD package has FSR where the NVIDIA one has DLSS, and no use for the top-card preset
-            bool amd = larp.Valid ? larp.Amd : Gpu.Best.Vendor == "amd";
+            bool amd = larp.Vodka || !larp.Valid ? Gpu.Best.Vendor == "amd" : larp.Amd;
             presets.Children.Add((amd ? Preset("Fluido", "30 fps de base + geração de quadros 2x (FSR)", Glyph.Bolt, PresetSmoothAmd)
                                       : Preset("Fluido", "30 fps de base + geração de quadros 2x (DLSS)", Glyph.Bolt, PresetSmooth)).At(0, 1));
             var top = Preset("RTX 5090  ·  Máximo", "4K com DLAA, 60 fps de base e geração de quadros 4x (até 240 fps), Reflex, texturas e streaming cheios. Para placas de ponta; a resolução e o streaming valem na próxima abertura.", Glyph.Chip, PresetTopCard);
-            top.Margin = new Thickness(6, 12, 6, 0);
-            var back = Preset("Padrão do Larp", "Devolve as opções desta página ao padrão", Glyph.Restore, null);
-            back.Margin = new Thickness(6, 12, 6, 0);
+            var back = Preset("Padrão do " + larp.PortName, "Devolve as opções desta página ao padrão", Glyph.Restore, null);
             if (amd)
             {
                 presetCards.RemoveAll(p => ReferenceEquals(p.Card, top));   // made, but not shown nor marked on AMD
@@ -287,15 +291,31 @@ namespace DuckLauncher2
             }
             else
             {
+#if RTX5090_EDITION
+                presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                presets.Children.Add(Preset("5090 · 1. Leve", "4K · DLSS Ultra Desempenho · 4x. Menor carga de renderização.", Glyph.Chip, Preset5090Light).At(1, 0));
+                presets.Children.Add(Preset("5090 · 2. Equilibrado", "4K · DLSS Equilibrado · 4x. Mais detalhe que o Leve.", Glyph.Chip, Preset5090Balanced).At(1, 1));
+                presets.Children.Add(Preset("5090 · 3. Qualidade", "4K · DLSS Qualidade · 4x. Imagem interna maior.", Glyph.Chip, Preset5090Quality).At(2, 0));
+                presets.Children.Add(top.At(2, 1));
+                Grid.SetColumnSpan(back, 2);
+                presets.Children.Add(back.At(3, 0));
+#else
                 presets.Children.Add(top.At(1, 0));
                 presets.Children.Add(back.At(1, 1));
+                presets.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+                var target60 = Preset("RTX 5070 Ti · 1080p / 60", "Alvo de 30 fps de base + DLSS 2x para monitor de 60 Hz. DLSS Qualidade, Reflex e texturas completas.", Glyph.Chip, Preset5070Ti);
+                Grid.SetColumnSpan(target60, 2);
+                presets.Children.Add(target60.At(2, 0));
+#endif
             }
             panel.Children.Add(presets);
 
             StackPanel rows;
             panel.Children.Add(Section("Imagem", Glyph.Tune, out rows));
             AddOption(rows, "settings", "resolution", "Resolução", "Tamanho em que o jogo renderiza a saída. Vale no próximo início.");
-            AddOption(rows, "menu", "display_mode", "Modo de tela", "Alt+Enter troca dentro do jogo.");
+            AddOption(rows, larp.Vodka ? "settings" : "menu", "display_mode", "Modo de tela", "Alt+Enter troca dentro do jogo.");
+            if (larp.Vodka) AddOption(rows, "settings", "hdr", "HDR10", "Requer HDR ativo no Windows.");
             AddOption(rows, "settings", "frame_rate", "Limite de quadros", "Quadros por segundo que o jogo busca. O padrão do jogo é 30.");
             AddOption(rows, "settings", "upscaler", "Upscaler", "Quem amplia a imagem. Desligado usa o do próprio jogo (2/3 da saída).");
             AddOption(rows, "settings", "upscaler_mode", "Qualidade do upscaler", "Tamanho interno da imagem: de Nativo (1,0) a Ultra desempenho (0,33).");
@@ -303,14 +323,14 @@ namespace DuckLauncher2
             AddOption(rows, "settings", "exposure", "Exposição (EV)", "Clareia ou escurece a imagem final.");
 
             panel.Children.Add(Section("Fluidez", Glyph.Bolt, out rows));
-            AddOption(rows, "settings", "frame_generation", "Geração de quadros", "Quadros gerados entre os do jogo. Precisa de DLSS, FSR ou DittoSR como upscaler.");
+            AddOption(rows, "settings", "frame_generation", "Geração de quadros", larp.Vodka ? "Até 4x com DLSS. FSR e XeSS em placas NVIDIA ou AMD: até 2x." : "Quadros gerados entre os do jogo. Precisa de DLSS, FSR ou DittoSR como upscaler.");
             AddOption(rows, "settings", "frame_generator", "Gerador", "Quem gera os quadros extras.");
             AddOption(rows, "settings", "reflex", "NVIDIA Reflex", "Reduz o atraso entre o controle e a tela. Placas NVIDIA.");
 
             panel.Children.Add(Section("Memória", Glyph.Chip, out rows));
             AddOption(rows, "menu", "console", "Console emulado", "Series S reserva menos memória e pede menos textura. Vale no próximo início.");
             AddOption(rows, "menu", "stream_budget", "Orçamento de streaming", "Memória que o jogo usa para texturas e geometria. O padrão é 6236 MB no Series X.");
-            AddOption(rows, "menu", "card_budget", "Orçamento da placa", "Teto de VRAM que o Larp considera, para placas divididas com outros programas.");
+            AddOption(rows, "menu", "card_budget", "Orçamento da placa", "Limite de VRAM para dividir a placa com outros programas.");
             AddOption(rows, "settings", "texture_detail", "Detalhe das texturas", "Níveis abaixo economizam VRAM em placas que enchem (linha VRAM do painel F9).");
 
             panel.Children.Add(Section("Câmera e painel", Glyph.Pad, out rows));
@@ -323,7 +343,7 @@ namespace DuckLauncher2
 
         static readonly string[] CuratedKeys =
         {
-            "settings/resolution", "menu/display_mode", "settings/frame_rate", "settings/upscaler", "settings/upscaler_mode", "settings/upscaler_sharpening",
+            "settings/resolution", "menu/display_mode", "settings/display_mode", "settings/hdr", "settings/frame_rate", "settings/upscaler", "settings/upscaler_mode", "settings/upscaler_sharpening",
             "settings/exposure", "settings/frame_generation", "settings/frame_generator", "settings/reflex", "menu/stream_budget", "menu/card_budget",
             "settings/texture_detail", "settings/motion_blur", "settings/first_person", "menu/perf_overlay", "menu/prompts",
         };
@@ -338,12 +358,26 @@ namespace DuckLauncher2
         // For a card with room to spare (an RTX 5090 sits under half its load at 30 fps): the card's time goes into a
         // 4K picture rendered at full size (DLSS as anti-aliasing only), a 60 fps base, and three generated frames to
         // each of the game's. The base of 60 is the processor's to hold; the rest is the card's.
-        static readonly string[] PresetTopCard =
+        static readonly string[] PresetTopCard = Preset5090("native");
+#if !RTX5090_EDITION
+        static readonly string[] Preset5070Ti = {
+            "settings/resolution=1920x1080", "settings/frame_rate=30", "settings/upscaler=dlss", "settings/upscaler_mode=quality",
+            "settings/frame_generation=2x", "settings/frame_generator=dlss", "settings/reflex=on", "settings/texture_detail=full"
+        };
+#endif
+#if RTX5090_EDITION
+        static readonly string[] Preset5090Light = Preset5090("ultra performance");
+        static readonly string[] Preset5090Balanced = Preset5090("balanced");
+        static readonly string[] Preset5090Quality = Preset5090("quality");
+#endif
+        static string[] Preset5090(string scale)
         {
-            "settings/resolution=3840x2160", "settings/frame_rate=60", "settings/upscaler=dlss", "settings/upscaler_mode=native",
+            return new[] {
+            "settings/resolution=3840x2160", "settings/frame_rate=60", "settings/upscaler=dlss", "settings/upscaler_mode=" + scale,
             "settings/frame_generation=4x", "settings/frame_generator=dlss", "settings/reflex=boost", "settings/texture_detail=full",
             "menu/stream_budget=", "menu/card_budget=",
-        };
+            };
+        }
 
         Border Preset(string name, string what, string glyph, string[] sets)
         {
@@ -361,7 +395,7 @@ namespace DuckLauncher2
             };
             body.Children.Add(mark.At(0, 2));
             var card = Ui.Card(body, 15);
-            card.Margin = new Thickness(6, 0, 6, 0);
+            card.Margin = new Thickness(6);
             card.Cursor = System.Windows.Input.Cursors.Hand;
             var entry0 = new PresetCard { Card = card, Mark = mark, Sets = sets };
             presetCards.Add(entry0);
@@ -387,10 +421,10 @@ namespace DuckLauncher2
         {
             StackPanel col;
             var page = Ui.Page(out col);
-            col.Children.Add(Header("Avançado", "Como o launcher inicia o larp.exe e todas as opções que o Larp guarda nos arquivos dele."));
+            col.Children.Add(Header("Avançado · " + larp.PortName, larp.Vodka ? "Configure a inicialização do VODKA. Gerencie seus plugins na aba Mods." : "Como o launcher inicia o larp.exe e as opções que o LarpCity guarda nos arquivos dele."));
 
             var tabStart = new RadioButton { Style = Ui.Sty("Tab"), Content = "Inicialização", GroupName = "adv", IsChecked = true };
-            var tabAll = new RadioButton { Style = Ui.Sty("Tab"), Content = "Todas as opções do Larp", GroupName = "adv" };
+            var tabAll = new RadioButton { Style = Ui.Sty("Tab"), Content = "Opções do " + larp.PortName, GroupName = "adv" };
             col.Children.Add(Ui.H(tabStart, tabAll).M(0, 0, 0, 16));
             var start = new StackPanel();
             var all = new StackPanel { Visibility = Visibility.Collapsed };
@@ -410,21 +444,29 @@ namespace DuckLauncher2
                 cbThreads.Items.Add(Ui.Item(t.Split('|')[1], t.Split('|')[0]));
             cbThreads.SelectionChanged += (s, e) => { if (!loadingOptions) { cfg.Set("threads", Ui.Tag(cbThreads)); RefreshEnvPreview(); } };
             rows.Children.Add(Ui.Row("Threads de compilação", "Quantas threads compilam shaders e pipelines (LARP_PRELOAD_THREADS). Automático segue os núcleos e a memória do PC.", cbThreads));
-            rows.Children.Add(Ui.Line());
+            if (!larp.Vodka) rows.Children.Add(Ui.Line());
             cbWave = Ui.Combo(230);
             foreach (var t in new[] { "auto|Automático (recomendado)", "32|32", "64|64" }) cbWave.Items.Add(Ui.Item(t.Split('|')[1], t.Split('|')[0]));
             cbWave.SelectionChanged += (s, e) => { if (!loadingOptions) { cfg.Set("wave", Ui.Tag(cbWave)); RefreshEnvPreview(); } };
-            rows.Children.Add(Ui.Row("Largura de onda dos shaders", "LARP_HOST_MAX_WAVE. Mudar refaz o cache de shaders inteiro na próxima abertura.", cbWave));
+            if (!larp.Vodka) rows.Children.Add(Ui.Row("Largura de onda dos shaders", "LARP_HOST_MAX_WAVE. Mudar refaz o cache de shaders inteiro na próxima abertura.", cbWave));
 
             start.Children.Add(Section("Tela e diagnóstico", Glyph.Shield, out rows));
             swHdr = Ui.Switch(false, on => { cfg.Set("hdr", on); RefreshEnvPreview(); });
-            rows.Children.Add(Ui.Row("HDR10", "Saída HDR quando o HDR do Windows está ligado (LARP_HDR=1).", swHdr));
-            rows.Children.Add(Ui.Line());
+            if (!larp.Vodka)
+            {
+                var osd = Ui.Switch(cfg.Flag("afterburner_osd", false), on => cfg.Set("afterburner_osd", on));
+                rows.Children.Add(Ui.Row("MSI Afterburner no jogo", "Abre o RTSS e o Afterburner antes do jogo para mostrar os sensores marcados no OSD. Desligar não fecha programas já abertos.", osd));
+                rows.Children.Add(Ui.Line());
+                rows.Children.Add(Ui.Row("HDR10", "Saída HDR quando o HDR do Windows está ligado (LARP_HDR=1).", swHdr));
+                rows.Children.Add(Ui.Line());
+            }
             swDred = Ui.Switch(false, on => { cfg.Set("dred", on); RefreshEnvPreview(); });
             rows.Children.Add(Ui.Row("Diagnóstico de queda da GPU", "LARP_D3D12_DRED=1: numa queda 0x887A0005, o log passa a dizer em que comando a placa parou. Custa um pouco de CPU; use só para investigar.", swDred));
-            rows.Children.Add(Ui.Line());
             swUpdates = Ui.Switch(true, on => cfg.Set("check_updates", on));
-            rows.Children.Add(Ui.Row("Procurar versão nova do Larp ao abrir", "Uma consulta à página de versões do projeto no GitHub.", swUpdates));
+            rows.Children.Add(Ui.Line());
+            rows.Children.Add(Ui.Row("Procurar atualizações do " + larp.PortName,
+                larp.Vodka ? "Ao abrir, ao entrar neste perfil e a cada hora. Você escolhe quando instalar." :
+                "Consulta as versões oficiais no GitHub ao abrir o launcher ou entrar neste perfil.", swUpdates));
 
             start.Children.Add(Section("Comunidade", Glyph.Heart, out rows));
             swOnline = Ui.Switch(true, on =>
@@ -441,11 +483,12 @@ namespace DuckLauncher2
             rows.Children.Add(Ui.Row("Discord do Duck Launcher", "Novidades, ajuda e a comunidade: " + OnlineCounter.Discord.Replace("https://", "") + ".", join));
 
             var devSection = Section("Desenvolvedor", Glyph.Mods, out rows);
-            if (ModsReady) start.Children.Add(devSection);   // the switch only shows the Mods page, which is "Em breve" for now
+            if (!larp.Vodka) start.Children.Add(devSection);
             swDev = Ui.Switch(false, on => { cfg.Set("dev_mode", on); RefreshDevMode(); RefreshEnvPreview(); });
-            rows.Children.Add(Ui.Row("Modo desenvolvedor", "Mostra a aba Mods na barra lateral: catálogo de mods, mods nativos do Larp (DLL e ASI), o loader de mods de arquivos do openrage, o OpenVI e outras ferramentas, e o servidor de dev do trainer.", swDev));
+            rows.Children.Add(Ui.Row("Modo desenvolvedor", "Mostra as ferramentas avançadas do LarpCity na aba Mods, incluindo o loader de arquivos do openrage e o servidor de desenvolvimento do trainer.", swDev));
 
-            start.Children.Add(Section("Variáveis de ambiente extras", Glyph.Advanced, out rows));
+            var extraSection = Section("Variáveis de ambiente extras", Glyph.Advanced, out rows);
+            if (!larp.Vodka) start.Children.Add(extraSection);
             rows.Children.Add(Ui.Text("Uma por linha, no formato NOME=valor. Valem para toda abertura feita pelo launcher e têm prioridade sobre os arquivos do Larp.", 12.5, "Sub", false, true));
             envBox = new TextBox
             {
@@ -478,18 +521,19 @@ namespace DuckLauncher2
             var groups = new[]
             {
                 new { Name = "Imagem e camada  ·  settings.ini [picture]", Glyph = Glyph.Tune, Opts = Schema.All.Where(o => o.Store == "settings" && o.Page == "picture") },
-                new { Name = "Inicialização, controle e painel  ·  menu_style.ini", Glyph = Glyph.Pad, Opts = Schema.All.Where(o => o.Store == "menu" && o.Key != "graphics_preset" && o.Key != "panel_shown") },
+                new { Name = "Inicialização, controle e painel  ·  " + Path.GetFileName(larp.MenuIni), Glyph = Glyph.Pad, Opts = Schema.All.Where(o => o.Store == "menu" && o.Key != "graphics_preset" && o.Key != "panel_shown") },
                 new { Name = "Opções do jogo sem efeito confirmado  ·  settings.ini [untested]", Glyph = Glyph.Warning, Opts = Schema.All.Where(o => o.Store == "settings" && o.Page == "untested") },
             };
             var sections = new List<Border>();
             foreach (var g in groups)
             {
+                if (!g.Opts.Any()) continue;
                 var card = Section(g.Name, g.Glyph, out rows);
                 sections.Add(card);
                 list.Children.Add(card);
                 foreach (var o in g.Opts)
                 {
-                    string label = o.Store == "settings" ? o.Label : char.ToUpper(o.Key[0]) + o.Key.Substring(1).Replace('_', ' ');
+                    string label = o.Store == "settings" || larp.Vodka ? o.Label : char.ToUpper(o.Key[0]) + o.Key.Substring(1).Replace('_', ' ');
                     var parts = new List<string>();
                     if (o.About.Length > 0) parts.Add(o.About);
                     parts.Add(o.When == "now" ? "Efeito imediato no jogo." : o.When == "reset" ? "O jogo refaz os recursos de imagem ao mudar." : "Vale no próximo início.");
@@ -536,11 +580,11 @@ namespace DuckLauncher2
         void RefreshEnvPreview()
         {
             if (envPreview == null) return;
-            if (!larp.Valid) { envPreview.Text = "Larp não encontrado."; return; }
+            if (!larp.Valid) { envPreview.Text = larp.PortName + " não encontrado."; return; }
             var sb = new StringBuilder();
-            sb.Append("larp.exe run \"").Append(Path.Combine(cfg.Game, Paths.TitleExe)).Append("\" --execute").Append(cfg.Flag("intro", false) ? "" : " -- -skipToIIS").Append("\n\n");
+            sb.Append(larp.ExeName).Append(' ').Append(GameSession.BuildArguments(cfg, larp)).Append("\n\n");
             foreach (var kv in GameSession.BuildEnv(cfg, larp)) sb.Append(kv.Key).Append(" = ").Append(kv.Value).Append('\n');
-            sb.Append("\nLidos pelo Larp ao abrir:\n").Append(larp.SettingsIni).Append('\n').Append(larp.MenuIni);
+            sb.Append("\nArquivos de configuração:\n").Append(larp.SettingsIni).Append('\n').Append(larp.MenuIni);
             envPreview.Text = sb.ToString();
         }
     }

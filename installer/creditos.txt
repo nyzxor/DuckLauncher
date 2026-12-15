@@ -1,23 +1,35 @@
-DUCK LAUNCHER 2.1
-Launcher do LarpCity v1.3.0 com o Duck Trainer.
+DUCK LAUNCHER 2.4.1
+LarpCity e VODKA com o Duck Trainer.
 
 
 O QUE VAI SER INSTALADO
 
-  Duck Launcher 2.1
-      Abre o jogo pelo Larp, mostra a compilação de shaders, edita as
-      opções do F10, guarda e restaura saves e carrega o Duck Trainer.
+  Duck Launcher 2.4.1
+      Escolha o perfil inicial e alterne entre LarpCity e VODKA com o
+      jogo fechado. Cada perfil tem seus próprios saves, backups, opções
+      e cache. Para transferir o progresso, use Importar e depois Restaurar
+      na página Saves do perfil de destino.
 
-  LarpCity v1.3.0 (pacote FULL oficial)
+  LarpCity v1.3.1 (pacote FULL oficial)
       O instalador lê a sua placa de vídeo e instala o pacote dela:
       NVIDIA GeForce (DLSS) ou AMD Radeon (FSR). Dá para trocar na
       página "Seu PC".
-      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.0 (NVIDIA) ou
-      larp-v1.3.0-amd (AMD). Se já existir um Larp 1.3.0 ali, os saves,
-      as opções e o cache de shaders dele ficam como estão.
+      Vai para %LOCALAPPDATA%\HZDuck\ports\larp-v1.3.1 (NVIDIA) ou
+      larp-v1.3.1-amd (AMD).
+
+  VODKA v0.7.4 (pacote Win64 oficial)
+      Vai para %LOCALAPPDATA%\HZDuck\ports\vodka-v0.7.4. No primeiro
+      uso, clique em Preparar para baixar e conferir os componentes
+      gráficos e de controle. Essa etapa requer internet.
+
+  Já tem um perfil configurado?
+      O launcher mantém a pasta em uso. Para migrar o progresso para
+      uma versão mais nova do port, confirme a atualização no launcher.
 
   Duck Trainer
-      Menu do F4 (LB + RB no controle).
+      Menu do F4 (LB + RB no controle). Pode ser desligado no Início.
+      Para adicionar seus próprios plugins .dll e .asi, escolha o
+      perfil e abra a aba Mods com o jogo fechado.
 
 
 O QUE NÃO VEM JUNTO
@@ -47,9 +59,11 @@ CRÉDITOS E LICENÇAS
 
   LarpCity (larp)        GPL-3.0     https://github.com/larpcity/larp
       Binários oficiais sem alterações: commit
-      f2d29fea48a920b608c2e750d25ebfe06e0288c2 (NVIDIA) e
-      5abf5e339654a07935ed4b27d3a696c1d3f61f0c (AMD). O código-fonte está no
+      01a5913403c77f5f86823079791e963f92998daf (NVIDIA) e
+      87f901788e88df0760a3dc486fed022a2755e2e5 (AMD). O código-fonte está no
       endereço acima.
+  VODKA (skuza)          GPL-3.0     https://github.com/skuza-oss/vodka/tree/v0.7.4
+      Pacote Win64 oficial. Avisos adicionais em licenses na pasta do VODKA.
   ScriptHook VI          runtime de scripts nativos usado pelo trainer
   MinHook                BSD-2-Clause (Tsuda Kageyu)
   gta6-mod-sdk           MIT (KillianG)
