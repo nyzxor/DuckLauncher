@@ -160,7 +160,7 @@ for ($x = - $W; $x -lt $W; $x += 34) { $q = New-Object Drawing.PointF[] 4; $q[0]
     $q[0] = New-Object Drawing.PointF $x, 12; $q[1] = New-Object Drawing.PointF ($x + 9), 12; $q[2] = New-Object Drawing.PointF ($x + 3), 19; $q[3] = New-Object Drawing.PointF ($x - 6), 19; $g.FillPolygon($kb, $q) }
 $tf = New-Object Drawing.Font 'Segoe UI', 12, ([Drawing.FontStyle]::Bold), ([Drawing.GraphicsUnit]::Pixel)
 $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = 'Center'; $fmt.LineAlignment = 'Center'
-$g.DrawString(' //   LARPCITY    +    VODKA    //    DUCK TRAINER    // ', $tf, $kb, 0, 0, $fmt)
+$g.DrawString(' //    VODKA    //    WIN64    //    DUCK TRAINER    // ', $tf, $kb, 0, 0, $fmt)
 $kb.Dispose(); $tf.Dispose(); $g.Restore($state)
 Grain $g $W $H 9000 16
 $g.Dispose(); $b.Save((Join-Path $art 'side.png'), [Drawing.Imaging.ImageFormat]::Png); $b.Dispose()

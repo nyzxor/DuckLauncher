@@ -1,5 +1,5 @@
 # Checks the launcher's AMD Radeon support on the built exe (by reflection): the card picked, the package a Larp
-# folder is, and the updater taking the AMD package of the real release (downloaded into a throwaway folder).
+# folder is, and that even a request for an AMD download respects the suspension.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-amd.ps1 -Exe <DuckLauncher.exe> [-Download]
 param([string]$Exe, [switch]$Download)
 $ErrorActionPreference = 'Stop'
@@ -57,22 +57,9 @@ try {
     Check (-not $rn.Amd -and $rn.ZipName -eq 'larp-v9.9.9-windows-FULL.zip' -and $rn.Sha256 -eq ('b' * 64) -and $rn.FolderName -eq 'larp-v9.9.9') 'release: pacote NVIDIA continua o mesmo'
 
     if ($Download) {
-        # an older AMD install with a save, updated from the real release
-        $old = "$dir\ports\larp-v1.2.4-amd"; $td = "$old\data\7952987A"
-        New-Item -ItemType Directory "$old\bin", "$td\saves\u\v1" -Force | Out-Null
-        Set-Content "$old\bin\larp.exe" 'old'; Set-Content "$old\BUILD.txt" 'LarpCity v1.2.4-amd - Windows AMD (FULL)'; Set-Content "$td\saves\u\v1\0" ('save ' * 200); Set-Content "$old\game-dir.txt" 'D:\Jogo'
-        $r = Call 'Latest' @($true)
-        "  release: $($r.Tag)  $($r.ZipName)  $($r.Size) bytes"
-        Check ($r.Installable -and $r.ZipName -eq "larp-$($r.Tag)-amd-windows-amd-FULL.zip") 'o release real traz o zip AMD com SHA-256'
-        Check (Call 'Newer' @($r, (Larp $old))) 'e mais novo que a 1.2.4 AMD'
-        $progress = [Action[string, double]] { param($t, $p) }
-        $new = Call 'Install' @($r, (Larp $old), $progress)
-        $fresh = Larp $new
-        Check ($new -eq "$dir\ports\larp-$($r.Tag)-amd" -and $fresh.Amd) "instalado em $(Split-Path $new -Leaf), e e o pacote AMD ($($fresh.Name))"
-        Check ((Get-Content "$new\BUILD.txt" -TotalCount 1) -like '*Windows AMD*') 'BUILD.txt do pacote AMD'
-        Check ((Get-FileHash "$new\data\7952987A\saves\u\v1\0").Hash -eq (Get-FileHash "$td\saves\u\v1\0").Hash) 'o save foi junto, identico'
-        Check ((Get-Content "$old\bin\larp.exe") -eq 'old') 'a instalacao antiga ficou intacta'
-        "  larp.exe AMD: $((Get-FileHash "$new\bin\larp.exe").Hash)"
+        $reason = ''
+        try { Call 'Latest' @($true) | Out-Null } catch { $reason = $_.Exception.Message }
+        Check ($reason -like '*temporariamente suspensas*' -and !$ra.Installable -and !(Call 'Newer' @($ra,$newAmd))) 'consulta e atualizacao do LarpCity AMD suspensas'
     }
 } finally { Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue }
 "amd: $script:checks verificacoes, $script:failed falharam"

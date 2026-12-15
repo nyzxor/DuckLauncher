@@ -19,40 +19,25 @@ function Reset-Folder($dir) {
     New-Item -ItemType Directory -Path $dir | Out-Null
 }
 
-# Only the verified ZIPs are cached. A previous extraction may contain extra files.
-$release = 'v1.3.1'
-$vodka = 'v0.7.4'
-$packages = @(
-    @{ Name = 'LarpCity NVIDIA'; Zip = "larp-$release-windows-FULL.zip"; Stage = 'larp'
-       ZipHash = '646510D49837CAD8B7EFC6ADB5B48A7E1ABCAD36DA95A07BEE05CDE66E6DD7A8'; ExeHash = '8E0461E4868939D031B71E47AA9490D1A5B1C22535F41941280DB9664EA2DA96' },
-    @{ Name = 'LarpCity AMD'; Zip = "larp-$release-amd-windows-amd-FULL.zip"; Stage = 'larp-amd'
-       ZipHash = 'CC0A6FC2A5E7551D432A38A36B60C4F24F2ACA9F9630CE2B7064AAB55F50FA50'; ExeHash = 'A50D13ED91163236030E2C72CCB65831ED09431790933973930877D6AFB95B96' },
-    @{ Name = 'VODKA Win64'; Zip = "vodka-$vodka-win64.zip"; Stage = 'vodka'
-       ZipHash = '68840B0AB0DFD82E68D96279DC5F6E663BF672932FBD152AFBE37AD07D847E4B'; ExeHash = '306825C6F8C9197D6AD7A2BBA7AFA89EFE2220D10FEDA395C043F3854685179C' }
-)
-foreach ($p in $packages) {
-    $zip = Join-Path $here ('vendor\' + $p.Zip)
-    $dest = Join-Path $stage $p.Stage
-    $url = "https://github.com/larpcity/larp/releases/download/$release/$($p.Zip)"
-    $exe = Join-Path $dest 'Larp\bin\larp.exe'
-    if ($p.Stage -eq 'vodka') {
-        $url = "https://github.com/skuza-oss/vodka/releases/download/$vodka/vodka-win64.zip"
-        $exe = Join-Path $dest 'vodka.exe'
-    }
-    if (!(Test-Path -LiteralPath $zip)) {
-        "baixando $($p.Name)..."
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        $ProgressPreference = 'SilentlyContinue'
-        Invoke-WebRequest $url -OutFile "$zip.part" -UseBasicParsing
-        if ((Get-FileHash -LiteralPath "$zip.part").Hash -ne $p.ZipHash) { throw "Download incorreto: $($p.Name)" }
-        Move-Item -LiteralPath "$zip.part" -Destination $zip
-    }
-    if ((Get-FileHash -LiteralPath $zip).Hash -ne $p.ZipHash) { throw "SHA-256 do ZIP incorreto: $($p.Name)" }
-    Reset-Folder $dest
-    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
-    if ((Get-FileHash -LiteralPath $exe).Hash -ne $p.ExeHash) { throw "Executavel diferente do oficial: $($p.Name)" }
-    "verificado: $($p.Name)"
+# LarpCity is local-only. Neither its downloads nor previously cached packages are build inputs.
+$vodka = [regex]::Match([IO.File]::ReadAllText($iss), '(?m)^#define VodkaVersion "(v\d+\.\d+\.\d+)"').Groups[1].Value
+if (!$vodka) { throw 'VodkaVersion ausente' }
+$zip = Join-Path $here "vendor\vodka-$vodka-win64.zip"
+$zipHash = '7470B853D01D175240AA90221274B3F174489D6C28A905CFE10DA053B3536607'
+$exeHash = '515E2AF1BBC04FD883DA3E09D1CADDBEEA08D98D00512F2847443D778A55262D'
+$dest = Join-Path $stage 'vodka'
+if (!(Test-Path -LiteralPath $zip)) {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $ProgressPreference = 'SilentlyContinue'
+    Invoke-WebRequest "https://github.com/skuza-oss/vodka/releases/download/$vodka/vodka-win64.zip" -OutFile "$zip.part" -UseBasicParsing
+    if ((Get-FileHash -LiteralPath "$zip.part").Hash -ne $zipHash) { throw 'Download incorreto: VODKA' }
+    Move-Item -LiteralPath "$zip.part" -Destination $zip
 }
+if ((Get-FileHash -LiteralPath $zip).Hash -ne $zipHash) { throw 'SHA-256 do ZIP incorreto: VODKA' }
+Reset-Folder $dest
+[IO.Compression.ZipFile]::ExtractToDirectory($zip, $dest)
+if ((Get-FileHash -LiteralPath "$dest\vodka.exe").Hash -ne $exeHash) { throw 'Executavel diferente do oficial: VODKA' }
+"verificado: VODKA Win64 $vodka"
 # The public trainer profile is an allowlist, never a copy of a local installation.
 $from = Join-Path $run 'profile\shvi'
 $shvi = Join-Path $stage 'shvi'

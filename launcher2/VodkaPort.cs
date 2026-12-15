@@ -17,7 +17,13 @@ namespace DuckLauncher2
         // Other output sizes start the built-in VI-Ultrawide mod even with LARP_NO_MODS=1.
         public static readonly string[] NativeSizes = { "3840x2160", "2560x1440", "1920x1080", "1664x936", "1280x720" };
         const string Components = "D3D12,SDL3,DLSS,Streamline,FSR,XeSS,DLSSRR";
-        const string ScriptHash = "E66CE7A7B1CB8355D909D739F9B1F049CA7A0E3A6C9EAFD31247703C2AF6647B";
+        // v0.7.5 added optional DLSSLATEWARP. Pin the reviewed script for each generation.
+        static string ScriptHash(string tag)
+        {
+            return LarpInstall.VersionOf(tag) >= new Version(0, 7, 5)
+                ? "BA11AD8E0DF025809F53A8430F3A46BA0D16D83BB72892432857B888B22389D2"
+                : "E66CE7A7B1CB8355D909D739F9B1F049CA7A0E3A6C9EAFD31247703C2AF6647B";
+        }
         static readonly string[] RuntimeFiles = {
             "SDL3.dll", @"D3D12\D3D12Core.dll", @"dlss\nvngx_dlss.dll", @"dlss\nvngx_dlssd.dll",
             @"streamline\sl.interposer.dll", @"streamline\sl.common.dll", @"streamline\sl.reflex.dll", @"streamline\sl.pcl.dll",
@@ -145,7 +151,7 @@ namespace DuckLauncher2
         public static void PrepareUpdate(LarpUpdater.Release release, LarpInstall old, LarpInstall fresh, Action<string, double> progress)
         {
             if (!fresh.Valid || !fresh.Vodka) throw new IOException("O ZIP não contém uma instalação portátil do VODKA.");
-            CheckHash(Path.Combine(fresh.Bin, @"scripts\get-runtimes.ps1"), ScriptHash);
+            CheckHash(Path.Combine(fresh.Bin, @"scripts\get-runtimes.ps1"), ScriptHash(release.Tag));
             VodkaBuild.Register(VodkaBuild.Hash(fresh.Exe), release.Tag, ShaderHash(fresh));
 
             if (old != null)
@@ -195,7 +201,7 @@ namespace DuckLauncher2
         {
             CheckPackage(port);
             string script = Path.Combine(port.Bin, @"scripts\get-runtimes.ps1");
-            CheckHash(script, ScriptHash);
+            CheckHash(script, ScriptHash(port.Version));
             var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"),
                 "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + script + "\" -Components " + Components)
             {

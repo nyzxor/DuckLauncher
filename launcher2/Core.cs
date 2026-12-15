@@ -78,6 +78,21 @@ namespace DuckLauncher2
                 if (c.map.TryGetValue(key, out previous) && !Directory.Exists(previous))
                     changed |= c.map.Remove(key);
             }
+            if (!new LarpInstall(c.LarpFolder).Valid)
+            {
+                string folder = "";
+                if (File.Exists(Paths.LegacyConfig))
+                {
+                    var legacy = new Config();
+                    legacy.Read(Paths.LegacyConfig, new[] { "larp_folder" });
+                    if (new LarpInstall(legacy.LarpFolder).Valid) folder = legacy.LarpFolder;
+                }
+                if (folder.Length == 0 && new LarpInstall(c.Get("larp_previous", "")).Valid)
+                    folder = c.Get("larp_previous", "");
+                if (folder.Length == 0) folder = LarpInstall.Detect();
+                if (folder.Length > 0) { c.map["larp_folder"] = folder; changed = true; }
+                else if (!c.Vodka) { c.map["port"] = "vodka"; changed = true; }
+            }
             if (changed) c.Save();
             return c;
         }
@@ -380,8 +395,8 @@ namespace DuckLauncher2
         {
             get
             {
-                if (Folder.Length == 0 || !File.Exists(Exe)) return false;
-                if (!Vodka) return true;
+                if (Folder.Length == 0 || Folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !File.Exists(Exe)) return false;
+                if (!Vodka) return !File.Exists(Path.Combine(Folder, "vodka.exe"));
                 if (!Path.IsPathRooted(Folder) || File.Exists(Path.Combine(Folder, @"bin\larp.exe"))) return false;
                 // A junction to LarpCity's data/cache would silently defeat profile isolation.
                 try
@@ -444,7 +459,7 @@ namespace DuckLauncher2
             {
                 if (!Directory.Exists(Paths.Ports)) return "";
                 return Directory.GetDirectories(Paths.Ports)
-                    .Where(d => File.Exists(Path.Combine(d, @"bin\larp.exe")))
+                    .Where(d => !Path.GetFileName(d).StartsWith(".") && new LarpInstall(d).Valid)
                     .OrderByDescending(d => VersionOf(new LarpInstall(d).Version))
                     .ThenByDescending(d => new LarpInstall(d).Amd == (Gpu.Best.Vendor == "amd"))   // of two of a version, the one for this PC's card
                     .FirstOrDefault() ?? "";

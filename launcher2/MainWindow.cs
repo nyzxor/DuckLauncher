@@ -28,7 +28,7 @@ namespace DuckLauncher2
 {
     static class Program
     {
-        public const string Version = "2.4.1";
+        public const string Version = "2.4.2";
 
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool SetForegroundWindow(IntPtr h);
         [System.Runtime.InteropServices.DllImport("user32")] static extern bool ShowWindow(IntPtr h, int cmd);
@@ -122,10 +122,7 @@ namespace DuckLauncher2
         public MainWindow()
         {
             cfg = Config.Load();
-            string folder = cfg.LarpFolder;
-            if (!new LarpInstall(folder).Valid) folder = LarpInstall.Detect();
-            var city = new LarpInstall(folder);
-            if (city.Valid && cfg.LarpFolder != city.Folder) cfg.LarpFolder = city.Folder;
+            var city = new LarpInstall(cfg.LarpFolder);
             var vodka = new LarpInstall(cfg.VodkaFolder, true);
             if (!Directory.Exists(vodka.Folder)) vodka = new LarpInstall(VodkaBuild.Detect(), true);
             if (vodka.Valid && cfg.Get("vodka_folder", "") != vodka.Folder) cfg.VodkaFolder = vodka.Folder;
@@ -181,7 +178,7 @@ namespace DuckLauncher2
                 DefaultPresetOnce();
                 if (Array.IndexOf(args, "--play") >= 0 && !session.Active) Play();   // a shortcut straight into the game
                 CheckDriver();
-                if (cfg.Flag("check_updates", true)) CheckUpdate(false);
+                if (larp.Vodka && cfg.Flag("check_updates", true)) CheckUpdate(false);
                 if (cfg.Flag("online_counter", true)) online.Start();
                 RefreshOnline();
                 var tick = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -334,11 +331,9 @@ namespace DuckLauncher2
             vodkaTab.Click += (s, e) => SwitchPort(true);
             var selector = Ui.H(larpTab, vodkaTab);
             selector.VerticalAlignment = VerticalAlignment.Center;
-            var row = Ui.Columns("auto", "*");
+            var row = Ui.Columns("auto", "*", "auto");
             row.Children.Add(selector.At(0, 0));
-            var note = Ui.Text("Cada port tem seus próprios saves, configurações e cache.", 12.5, "Sub", false, true);
-            note.VerticalAlignment = VerticalAlignment.Center;
-            row.Children.Add(note.Right().M(14, 0, 6, 0).At(0, 1));
+            AddLarpStatus(row);
             return Ui.Card(row, 10).M(34, 0, 34, 10);
         }
 
@@ -347,7 +342,7 @@ namespace DuckLauncher2
             Schema.SelectPort(larp.Vodka);
             var city = larp.Vodka ? new LarpInstall(cfg.LarpFolder) : larp;
             var vodka = larp.Vodka ? larp : new LarpInstall(cfg.VodkaFolder, true);
-            larpTab.Content = city.Valid && city.Version.Length > 0 ? city.Name : city.PortName;
+            ShowLarpStatus(city);
             vodkaTab.Content = vodka.Valid && vodka.Version.Length > 0 ? vodka.Name : vodka.PortName;
             larpTab.IsChecked = !larp.Vodka;
             vodkaTab.IsChecked = larp.Vodka;
@@ -388,6 +383,7 @@ namespace DuckLauncher2
 
         void ActivatePort(LarpInstall port)
         {
+            if (!port.Vodka && !port.Valid) port = new LarpInstall(cfg.VodkaFolder, true);
             larp = session.Larp = port;
             Log.SelectPort(port.Vodka);
             cfg.Vodka = port.Vodka;
@@ -410,7 +406,7 @@ namespace DuckLauncher2
             RefreshEverything();
             Log.Write("Port selecionado: " + port.PortName + " · " + port.Folder);
             CheckDriver();
-            if (cfg.Flag("check_updates", true)) CheckUpdate(false);
+            if (larp.Vodka && cfg.Flag("check_updates", true)) CheckUpdate(false);
         }
 
         // The side bar's count: live, "Contando...", out of reach, or hidden when switched off.
@@ -612,12 +608,12 @@ namespace DuckLauncher2
             updateButton.Margin = new Thickness(0, 0, 8, 0);
             updateButton.Visibility = Visibility.Collapsed;
             cardVersion.Actions.Children.Add(updateButton);
-            cardVersion.Actions.Children.Add(Ui.Btn("Verificar", Glyph.Refresh, "Btn", (s, e) => CheckUpdate(true)));
+            if (larp.Vodka) cardVersion.Actions.Children.Add(Ui.Btn("Verificar", Glyph.Refresh, "Btn", (s, e) => CheckUpdate(true)));
             repairVodka = Ui.Btn("Reparar", null, "Btn", (s, e) => RepairVodka());
             repairVodka.Tip("Conferir os componentes da versão instalada do VODKA e baixar o que faltar.");
             if (larp.Vodka) cardVersion.Actions.Children.Add(repairVodka.M(8, 0, 0, 0));
-            cardVersion.Actions.Children.Add(Ui.Btn(larp.Vodka ? null : "Versões", larp.Vodka ? Glyph.Open : null, "BtnGhost",
-                (s, e) => Files.Open(latestUrl.Length > 0 ? latestUrl : larp.Vodka ? VodkaPort.Releases : "https://github.com/larpcity/larp/releases")).Tip("Versões no GitHub"));
+            if (larp.Vodka) cardVersion.Actions.Children.Add(Ui.Btn(null, Glyph.Open, "BtnGhost",
+                (s, e) => Files.Open(latestUrl.Length > 0 ? latestUrl : VodkaPort.Releases)).Tip("Versões no GitHub"));
 
             cardFolders = Info(grid, 1, 2, Glyph.Folder, "Pastas");
             cardFolders.Actions.Children.Add(Ui.Btn("Jogo...", null, "Btn", (s, e) => ChooseGame()));
@@ -683,14 +679,17 @@ namespace DuckLauncher2
             return true;
         }
 
-        bool ChooseLarp()
+        bool ChooseLarp() { return ChoosePortFolder(larp.Vodka); }
+
+        bool ChoosePortFolder(bool vodka)
         {
             if (!CanChangePort()) return false;
-            string expected = larp.Vodka ? "vodka.exe" : @"bin\larp.exe";
-            string picked = PickFolder("Escolha a pasta do " + larp.PortName + " que contém " + expected + ".", larp.Valid ? larp.Folder : Paths.Ports);
+            string expected = vodka ? "vodka.exe" : @"bin\larp.exe";
+            string name = vodka ? "VODKA" : "LarpCity";
+            string picked = PickFolder("Escolha a pasta do " + name + " que contém " + expected + ".", vodka == larp.Vodka && larp.Valid ? larp.Folder : Paths.Ports);
             if (picked == null) return false;
-            var selected = new LarpInstall(picked, larp.Vodka);
-            if (!selected.Valid) { Toast("Escolha uma pasta exclusiva do " + larp.PortName + " com " + expected + ".", true); return false; }
+            var selected = new LarpInstall(picked, vodka);
+            if (!selected.Valid) { Toast("Escolha uma pasta exclusiva do " + name + " com " + expected + ".", true); return false; }
             try { if (selected.Vodka) VodkaPort.CheckPackage(selected); }
             catch (Exception ex) { Toast(ex.Message, true); return false; }
             ActivatePort(selected);
@@ -765,6 +764,7 @@ namespace DuckLauncher2
 
         void CheckUpdate(bool byHand)
         {
+            if (!larp.Vodka) return;
             if (checkingUpdate) { manualCheck |= byHand; return; }
             checkingUpdate = true;
             manualCheck = byHand;
@@ -777,7 +777,7 @@ namespace DuckLauncher2
                 LarpUpdater.Release release = null;
                 try
                 {
-                    release = LarpUpdater.FetchLatest(install.Vodka, !install.Vodka && (install.Valid ? install.Amd : Gpu.Best.Vendor == "amd"));
+                    release = LarpUpdater.FetchLatest(true, false);
                     tag = release.Tag;
                     url = release.Page;
                 }
@@ -821,6 +821,7 @@ namespace DuckLauncher2
         // Every two seconds: what F10 wrote to Larp's files, and the cards that tell time.
         void Poll()
         {
+            CheckLarpPresence();
             if (settingsDoc.ChangedOnDisk() || menuDoc.ChangedOnDisk()) ReloadOptionsFromDisk();
             if (updatePending && !session.Active) { updatePending = false; if (cfg.Flag("check_updates", true)) OfferLarpUpdate(true); }
             if (larp.Vodka && !Busy && !checkingUpdate && DateTime.UtcNow >= nextCheck && cfg.Flag("check_updates", true))
@@ -843,7 +844,7 @@ namespace DuckLauncher2
         {
             var phase = session.Phase;
             bool active = phase != Phase.Idle;
-            larpTab.IsEnabled = vodkaTab.IsEnabled = !active && !updating;
+            SetPortControls(!active && !updating);
             playButton.IsEnabled = !active && !updating;
             bool prepare = !active && VodkaPort.NeedsSetup(larp);
             playText.Text = phase == Phase.Idle ? (larp.Vodka && !larp.Valid ? "INSTALAR" : prepare ? "PREPARAR" : "JOGAR") : phase == Phase.Starting ? "ABRINDO..." : phase == Phase.Loading ? "PREPARANDO" : "EM JOGO";
@@ -864,7 +865,7 @@ namespace DuckLauncher2
 
             if (active) heroStatus.Text = session.Status;
             else if (prepare) heroStatus.Text = "Clique em Preparar para baixar e verificar os componentes do VODKA. É preciso estar conectado à internet.";
-            else if (!larp.Valid) heroStatus.Text = larp.Vodka ? "Clique em Instalar para preparar o VODKA em uma pasta própria ou selecione uma instalação em Pastas." : "Escolha a pasta que contém bin\\larp.exe no cartão Pastas ou instale pelo cartão de versão.";
+            else if (!larp.Valid) heroStatus.Text = larp.Vodka ? "Clique em Instalar para preparar o VODKA em uma pasta própria ou selecione uma instalação em Pastas." : LarpUpdater.Paused;
             else if (cfg.Game.Length == 0 || !File.Exists(System.IO.Path.Combine(cfg.Game, Paths.TitleExe))) heroStatus.Text = "Escolha a pasta do jogo (a que contém " + Paths.TitleExe + ") para começar.";
             else if (!Directory.Exists(System.IO.Path.Combine(larp.Cache, "pipelines"))) heroStatus.Text = "Na primeira abertura, o " + larp.PortName + " prepara seu próprio cache de shaders. Isso pode levar alguns minutos.";
             else heroStatus.Text = "Tudo pronto. As opções de Gráficos valem para a próxima abertura; no jogo, F10 muda as mesmas opções.";
@@ -913,7 +914,7 @@ namespace DuckLauncher2
             string gpuLine = gpu.Name.Length > 0 ? gpu.Name + (gpu.VramMb >= 1024 ? "  ·  " + (gpu.VramMb / 1024.0).ToString("0.#") + " GB" : "") : "";
             // the wrong package for the card: it starts, but without what was made for that card
             bool wrongPackage = !larp.Vodka && larp.Valid && gpu.Dedicated && larp.Amd != (gpu.Vendor == "amd");
-            string wrongNote = wrongPackage ? "\nEste é o pacote " + (larp.Amd ? "AMD" : "NVIDIA") + " do LarpCity, e a placa é " + (gpu.Vendor == "amd" ? "AMD" : "NVIDIA") + ": rode o instalador do Duck Launcher de novo para trocar." : "";
+            string wrongNote = wrongPackage ? "\nO pacote do LarpCity não corresponde à placa. Se tiver outro pacote local, selecione-o em Pastas." : "";
             driverFix.Visibility = heapState == "low" ? Visibility.Visible : Visibility.Collapsed;
             if (larp.Vodka)
             {
@@ -975,8 +976,9 @@ namespace DuckLauncher2
             updateButton.Visibility = newerLarp && latestRelease != null && latestRelease.Installable ? Visibility.Visible : Visibility.Collapsed;
             updateButton.IsEnabled = !updating;
             repairVodka.Visibility = larp.Vodka && larp.Valid && updateButton.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-            if (checkingUpdate) cardVersion.Note.Text = "Consultando as versões oficiais no GitHub…";
-            else if (latestTag.Length == 0) cardVersion.Note.Text = "Versões oficiais: github.com/" + (larp.Vodka ? VodkaPort.Repo : LarpUpdater.Repo) + "/releases";
+            if (!larp.Vodka) { cardVersion.Note.Text = LarpUpdater.Paused + " Você pode jogar com sua versão local."; cardVersion.Glyph.Foreground = Ui.B("Warn"); }
+            else if (checkingUpdate) cardVersion.Note.Text = "Consultando as versões oficiais no GitHub…";
+            else if (latestTag.Length == 0) cardVersion.Note.Text = "Versões oficiais: github.com/" + VodkaPort.Repo + "/releases";
             else if (newerLarp)
             {
                 cardVersion.Note.Text = updateButton.Visibility == Visibility.Visible

@@ -1,14 +1,6 @@
-﻿// Duck Launcher: updating LarpCity or VODKA, when the player says yes.
-//
-// A new official release (github.com/larpcity/larp/releases, never a pre-release) is offered once when the launcher
-// opens, and stays on the Home page's version card. Accepted, the launcher:
-//   1. backs up the saves (a "safety" backup, as before a restore);
-//   2. downloads the release's Windows NVIDIA FULL zip and checks it against the SHA-256 GitHub publishes for it;
-//   3. unpacks it to a NEW folder beside the current one (larp-<tag>): the current install is not touched;
-//   4. runs the package's own update-from-old-folder.ps1 to bring saves, settings, game folder, mods and the shader
-//      cache over, and checks that the saves arrived;
-//   5. only then starts using the new folder. The old one stays, to go back to (Home > Pastas > Larp...).
-// Anything failing before step 5 leaves the launcher on the version it had.
+﻿// Duck Launcher: VODKA updates only while LarpCity distribution is paused.
+// Keep the older parser and migration code dormant. A cached release must not
+// bypass the pause, even when its target directory already exists.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -32,6 +24,7 @@ namespace DuckLauncher2
     static class LarpUpdater
     {
         public const string Repo = "larpcity/larp";
+        public const string Paused = "As instalações e atualizações do LarpCity estão temporariamente suspensas.";
 
         public sealed class Release
         {
@@ -42,7 +35,7 @@ namespace DuckLauncher2
             // The folder a release is installed to, beside the current one.
             public string FolderName { get { return Vodka ? "vodka-" + Tag : "larp-" + Tag + (Amd ? "-amd" : ""); } }
             // The package can be installed by the launcher: it has the zip, and a checksum to hold it to.
-            public bool Installable { get { return ZipUrl.Length > 0 && Sha256.Length == 64 && Size > 0; } }
+            public bool Installable { get { return Vodka && ZipUrl.Length > 0 && Sha256.Length == 64 && Size > 0; } }
         }
 
         [DataContract]
@@ -67,8 +60,9 @@ namespace DuckLauncher2
 
         public static Release FetchLatest(bool vodka, bool amd)
         {
+            if (!vodka) throw new InvalidOperationException(Paused);
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-            var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + (vodka ? VodkaPort.Repo : Repo) + "/releases/latest");
+            var req = (HttpWebRequest)WebRequest.Create("https://api.github.com/repos/" + VodkaPort.Repo + "/releases/latest");
             req.UserAgent = "DuckLauncher";
             req.Timeout = req.ReadWriteTimeout = 15000;
             using (var response = req.GetResponse())
@@ -110,7 +104,7 @@ namespace DuckLauncher2
 
         public static bool Newer(Release r, LarpInstall current)
         {
-            return r != null && r.Vodka == current.Vodka && r.Tag.Length > 0 &&
+            return current.Vodka && r != null && r.Vodka && r.Tag.Length > 0 &&
                 (!current.Valid || LarpInstall.VersionOf(r.Tag) > LarpInstall.VersionOf(current.Version));
         }
 
@@ -126,6 +120,7 @@ namespace DuckLauncher2
         public static string Install(Release r, LarpInstall old, Action<string, double> progress)
         {
             if (old.Vodka != r.Vodka) throw new InvalidOperationException("O pacote não corresponde ao port selecionado.");
+            if (!r.Vodka) throw new InvalidOperationException(Paused);
             bool installed = old.Valid;
             if (r.Vodka)
             {
@@ -299,26 +294,15 @@ namespace DuckLauncher2
             if (overlay.Visibility == Visibility.Visible) { if (asked) updatePending = true; return; }
             if (!r.Installable)
             {
-                if (!asked) { Toast("Este release não traz o zip do Windows com SHA-256: abrindo a página de versões.", true); Files.Open(r.Page.Length > 0 ? r.Page : "https://github.com/" + LarpUpdater.Repo + "/releases"); }
+                if (!asked) { Toast("Este release não traz o zip do Windows com SHA-256: abrindo a página de versões.", true); Files.Open(r.Page.Length > 0 ? r.Page : VodkaPort.Releases); }
                 return;
             }
-            bool yes;
-            if (r.Vodka)
-            {
-                string package = "O launcher baixa o ZIP oficial (" + Files.Size(r.Size) + "), confere o SHA-256 e instala em uma pasta própria.";
-                yes = !port.Valid ? await Confirm("Instalar o VODKA " + r.Tag + "?", package +
-                    "\n\nO perfil é separado do LarpCity. Para importar progresso, abra Saves.", "Instalar") :
-                    !asked || await Confirm("Atualizar o VODKA para " + r.Tag + "?", package +
-                    "\n\nAntes de atualizar, o launcher faz backup dos saves. Seus saves, configurações e cache são copiados para a nova versão. " +
-                    "Para voltar à instalação anterior, use Início > Pastas > VODKA.", "Atualizar agora");
-            }
-            else yes = !asked || (!larp.Valid ? await Confirm("Instalar o LarpCity " + r.Tag + "?",
-                "O launcher vai baixar o pacote oficial (" + Files.Size(r.Size) + "), conferir o SHA-256 e instalar em uma pasta própria.", "Instalar") :
-                await Confirm("Atualizar o LarpCity para " + r.Tag + "?",
-                "O launcher baixa o pacote oficial (" + Files.Size(r.Size) + ") de github.com/" + LarpUpdater.Repo + ", confere o SHA-256 e instala numa pasta nova, ao lado da atual.\n\n"
-                + "Antes, faz um backup dos seus saves. Depois, copia saves, opções e o cache de shaders para a versão nova. A versão " + larp.Version + " continua instalada, para você poder voltar (Início > Pastas > Larp...).\n\n"
-                + "A primeira abertura de uma versão nova costuma refazer shaders (de 10 a 30 minutos). O Duck Trainer foi feito para a versão atual: se ele não carregar na nova, volte para a anterior.",
-                "Atualizar agora"));
+            string package = "O launcher baixa o ZIP oficial (" + Files.Size(r.Size) + "), confere o SHA-256 e instala em uma pasta própria.";
+            bool yes = !port.Valid ? await Confirm("Instalar o VODKA " + r.Tag + "?", package +
+                "\n\nO perfil é separado do LarpCity. Para importar progresso, abra Saves.", "Instalar") :
+                !asked || await Confirm("Atualizar o VODKA para " + r.Tag + "?", package +
+                "\n\nAntes de atualizar, o launcher faz backup dos saves. Seus saves, configurações e cache são copiados para a nova versão. " +
+                "Para voltar à instalação anterior, use Início > Pastas > VODKA.", "Atualizar agora");
             if (port != larp) return;
             if (!yes)
             {
@@ -330,7 +314,8 @@ namespace DuckLauncher2
 
         async void RunLarpUpdate(LarpUpdater.Release r)
         {
-            if (Busy || r.Vodka != larp.Vodka || session.Active || LarpInstall.AnyRunning())
+            if (!r.Vodka || !larp.Vodka) { Toast(LarpUpdater.Paused, true); return; }
+            if (Busy || session.Active || LarpInstall.AnyRunning())
             { Toast("Feche o jogo e aguarde as operações terminarem.", true); return; }
             updating = true;
             RefreshHomeCards();
@@ -338,7 +323,7 @@ namespace DuckLauncher2
             var status = Ui.Text("Preparando...", 13.5, "Sub", false, true);
             var bar = new ProgressBar { Minimum = 0, Maximum = 1, IsIndeterminate = true, Margin = new Thickness(0, 16, 0, 0) };
             var col = new StackPanel { Width = 460 };
-            col.Children.Add(Ui.Title(r.Vodka ? "Preparando VODKA " + r.Tag : "Atualizando o LarpCity para " + r.Tag, 19));
+            col.Children.Add(Ui.Title("Preparando VODKA " + r.Tag, 19));
             col.Children.Add(status.M(0, 10, 0, 0));
             col.Children.Add(bar);
             col.Children.Add(Ui.Text("Não feche o launcher. A versão atual só é trocada quando tudo estiver conferido.", 12, "Dim", false, true).M(0, 14, 0, 0));
@@ -386,11 +371,10 @@ namespace DuckLauncher2
                 RefreshEverything();
                 return;
             }
-            if (old.Valid && !repair) cfg.Set(r.Vodka ? "vodka_previous" : "larp_previous", old.Folder);
-            ActivatePort(new LarpInstall(folder, r.Vodka));
+            if (old.Valid && !repair) cfg.Set("vodka_previous", old.Folder);
+            ActivatePort(new LarpInstall(folder, true));
             Toast(repair ? "Componentes do " + old.Name + " verificados." :
-                r.Vodka ? "VODKA " + r.Tag + (old.Valid ? " atualizado. Perfil copiado e versão anterior preservada." : " instalado. Para importar progresso, abra Saves.") :
-                "LarpCity " + r.Tag + " instalado. A primeira abertura refaz shaders: deixe terminar.");
+                "VODKA " + r.Tag + (old.Valid ? " atualizado. Perfil copiado e versão anterior preservada." : " instalado. Para importar progresso, abra Saves."));
         }
     }
 }

@@ -18,7 +18,7 @@ $refs = @(
     'WPF\PresentationCore.dll', 'WPF\PresentationFramework.dll', 'WPF\WindowsBase.dll'
 ) | ForEach-Object { '/r:' + (Join-Path $fw $_) }
 # Keep local experiments outside the release even when building in a development checkout.
-$sources = 'Core','Gpu','LarpUpdate','MainWindow','Online','PageMods','PageSettings','PagesMore',
+$sources = 'Core','Gpu','LarpUpdate','LocalLarp','MainWindow','Online','PageMods','PageSettings','PagesMore',
     'Saves','Session','Ui','VodkaBuild','VodkaPort' | ForEach-Object { Join-Path $here "$_.cs" }
 & $csc /nologo /codepage:65001 /target:winexe /optimize+ /platform:x64 /nowarn:1591 "/out:$Out" `
     "/win32icon:$(Join-Path $art 'logo.ico')" `

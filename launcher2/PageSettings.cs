@@ -462,11 +462,12 @@ namespace DuckLauncher2
             }
             swDred = Ui.Switch(false, on => { cfg.Set("dred", on); RefreshEnvPreview(); });
             rows.Children.Add(Ui.Row("Diagnóstico de queda da GPU", "LARP_D3D12_DRED=1: numa queda 0x887A0005, o log passa a dizer em que comando a placa parou. Custa um pouco de CPU; use só para investigar.", swDred));
-            swUpdates = Ui.Switch(true, on => cfg.Set("check_updates", on));
+            swUpdates = Ui.Switch(larp.Vodka, on => { if (larp.Vodka) cfg.Set("check_updates", on); });
+            swUpdates.IsEnabled = larp.Vodka;
             rows.Children.Add(Ui.Line());
             rows.Children.Add(Ui.Row("Procurar atualizações do " + larp.PortName,
                 larp.Vodka ? "Ao abrir, ao entrar neste perfil e a cada hora. Você escolhe quando instalar." :
-                "Consulta as versões oficiais no GitHub ao abrir o launcher ou entrar neste perfil.", swUpdates));
+                LarpUpdater.Paused, swUpdates));
 
             start.Children.Add(Section("Comunidade", Glyph.Heart, out rows));
             swOnline = Ui.Switch(true, on =>
@@ -496,9 +497,7 @@ namespace DuckLauncher2
                 VerticalContentAlignment = VerticalAlignment.Top, Padding = new Thickness(10, 8, 10, 8), VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             };
             rows.Children.Add(envBox.M(0, 10, 0, 0));
-            rows.Children.Add(Ui.H(
-                Ui.Btn("Salvar variáveis", Glyph.Check, "Btn", (s, e) => { cfg.ExtraEnv = envBox.Text; RefreshEnvPreview(); Toast("Variáveis salvas. Valem na próxima abertura."); }),
-                Ui.Btn("Lista de variáveis do Larp", Glyph.Open, "BtnGhost", (s, e) => Files.Open("https://github.com/larpcity/larp/blob/main/docs/environment-variables.md")).M(8, 0, 0, 0)).M(0, 10, 0, 0));
+            rows.Children.Add(Ui.Btn("Salvar variáveis", Glyph.Check, "Btn", (s, e) => { cfg.ExtraEnv = envBox.Text; RefreshEnvPreview(); Toast("Variáveis salvas. Valem na próxima abertura."); }).Left().M(0, 10, 0, 0));
 
             start.Children.Add(Section("O que o launcher executa", Glyph.Log, out rows));
             envPreview = new TextBlock { FontFamily = Ui.Font("Mono"), FontSize = 12, Foreground = Ui.B("Sub"), TextWrapping = TextWrapping.Wrap };
@@ -567,7 +566,7 @@ namespace DuckLauncher2
                 swIntro.IsChecked = cfg.Flag("intro", false);
                 swDred.IsChecked = cfg.Flag("dred", false);
                 swHdr.IsChecked = cfg.Flag("hdr", false);
-                swUpdates.IsChecked = cfg.Flag("check_updates", true);
+                swUpdates.IsChecked = larp.Vodka && cfg.Flag("check_updates", true);
                 swOnline.IsChecked = cfg.Flag("online_counter", true);
                 swDev.IsChecked = cfg.Flag("dev_mode", false);
                 Ui.Select(cbThreads, cfg.Get("threads", "auto"));
